@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
@@ -23,7 +24,9 @@ public class GameManagerServiceTests
     public GameManagerServiceTests()
     {
         _fieldRepository.Add(new SportField { Id = FieldId, Name = "Test field", Capacity = FieldCapacity });
-        _service = new GameManagerService(_gameRepository, _fieldRepository, _clock);
+        _service = new GameManagerService(_gameRepository, _fieldRepository, _clock,
+            new InstrumentationSource(new FakeLiveMetricsService()),
+            NullLogger<GameManagerService>.Instance);
     }
 
     private CreateGameRequest ValidRequest(int maxPlayers = 4) =>

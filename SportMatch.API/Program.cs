@@ -8,8 +8,26 @@ using SportMatch.API.Repositories;
 using SportMatch.API.Services;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using Serilog;
+using Serilog.Events;
+using Serilog.Sinks.Grafana.Loki;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Serilog: console + Loki
+Log.Logger = new LoggerConfiguration()
+    .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.Hosting.Lifetime", LogEventLevel.Information)   // keeps "Now listening on..."
+    .WriteTo.Console()
+    .WriteTo.GrafanaLoki(
+        builder.Configuration["Loki:Url"] ?? "http://localhost:3100",
+        labels: new[] { new LokiLabel { Key = "app", Value = "sportmatch-api" } })
+    .CreateLogger();
+
+builder.Logging.ClearProviders();
+builder.Host.UseSerilog();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -51,7 +69,20 @@ builder.Services.AddSingleton<IClock, SystemClock>();
 
 // singleton: one shared instance for all requests, so its state must be thread-safe
 builder.Services.AddSingleton<ILiveMetricsService, LiveMetricsService>();
-builder.Services.AddSingleton<IClock, SystemClock>();
+
+// monitoring: custom metrics + OpenTelemetry exported for Prometheus
+builder.Services.AddSingleton<InstrumentationSource>();
+builder.Services
+    .AddOpenTelemetry()
+    .WithMetrics(metrics =>
+    {
+        metrics
+            .SetResourceBuilder(ResourceBuilder.CreateDefault().AddService("sportmatch-api"))
+            .AddMeter(InstrumentationSource.MeterName)
+            .AddRuntimeInstrumentation()
+            .AddAspNetCoreInstrumentation()
+            .AddPrometheusExporter();
+    });
 
 // dependencies of CryptService, injected instead of created with new
 builder.Services.AddSingleton<IPasswordHasher<object>, PasswordHasher<object>>();
@@ -81,13 +112,22 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// create it at startup, otherwise the active-users gauge only appears after the first game is created
+app.Services.GetRequiredService<InstrumentationSource>();
+
+// in development the http profile has no https port, so redirecting only logs a warning;
+// outside development requests are still redirected to https
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthentication();
 app.UseMiddleware<ActivityMiddleware>();   // after authentication, so the user is already known
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapPrometheusScrapingEndpoint();   // exposes /metrics
 
 await app.RunAsync();
 

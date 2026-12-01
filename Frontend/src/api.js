@@ -210,10 +210,10 @@ export const games = {
     }),
 };
 
-// gyvos metrikos (/metrics)
+// gyvos metrikos (/stats)
 export const metrics = {
   // grazina kiek vartotoju dabar prisijungusiu
-  activeUsers: () => request('/metrics/active-users', { auth: true }),
+  activeUsers: () => request('/stats/active-users', { auth: true }),
 };
 
 // aikstelu endpointai (/sportfields)

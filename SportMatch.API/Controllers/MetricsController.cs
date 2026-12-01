@@ -4,7 +4,7 @@ using SportMatch.API.Services;
 namespace SportMatch.API.Controllers;
 
 [ApiController]
-[Route("metrics")]
+[Route("stats")]
 public class MetricsController : ControllerBase
 {
     private readonly ILiveMetricsService _metrics;

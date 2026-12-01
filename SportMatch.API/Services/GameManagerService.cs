@@ -11,12 +11,17 @@ public class GameManagerService : IGameManagerService
     private readonly IGameRepository _gameRepository;
     private readonly ISportFieldRepository _sportFieldRepository;
     private readonly IClock _clock;
+    private readonly InstrumentationSource _instrumentation;
+    private readonly ILogger<GameManagerService> _logger;
 
-    public GameManagerService(IGameRepository gameRepository, ISportFieldRepository sportFieldRepository, IClock clock)
+    public GameManagerService(IGameRepository gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
+        InstrumentationSource instrumentation, ILogger<GameManagerService> logger)
     {
         _gameRepository = gameRepository;
         _sportFieldRepository = sportFieldRepository;
         _clock = clock;
+        _instrumentation = instrumentation;
+        _logger = logger;
     }
 
     public Task<IReadOnlyList<Game>> GetAllAsync() => _gameRepository.GetAllAsync();
@@ -47,6 +52,9 @@ public class GameManagerService : IGameManagerService
         game.UpdateStatus();
 
         await _gameRepository.AddAsync(game);
+        _instrumentation.GamesCreated.Add(1);
+        _logger.LogInformation("Game {GameId} created by {Username} on field {FieldId}",
+            game.Id, username, game.FootballFieldId);
         return new CreateGameResult(game, null);
     }
 
