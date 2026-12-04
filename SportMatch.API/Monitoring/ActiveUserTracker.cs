@@ -1,10 +1,10 @@
 using System.Collections.Concurrent;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Monitoring;
 
 // registered as a singleton, so every request shares this one object.
 // many requests run on different threads at the same time, so all state lives
-public class LiveMetricsService : ILiveMetricsService
+public class ActiveUserTracker : IActiveUserTracker
 {
     private static readonly TimeSpan InactiveAfter = TimeSpan.FromMinutes(5);
 

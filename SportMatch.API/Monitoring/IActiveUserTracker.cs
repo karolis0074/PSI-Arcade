@@ -1,6 +1,6 @@
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Monitoring;
 
-public interface ILiveMetricsService
+public interface IActiveUserTracker
 {
     void UserConnected(string username);
     void UserDisconnected(string username);

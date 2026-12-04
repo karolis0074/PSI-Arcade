@@ -100,14 +100,14 @@ Content-Type: application/json
 }
 
 ### 1. Check initial live user count (expect 0)
-GET {{SportMatch_HostAddress}}/metrics/active-users
+GET {{SportMatch_HostAddress}}/stats/active-users
 
 ### 2. Check count after login (expect 1)
-GET {{SportMatch_HostAddress}}/metrics/active-users
+GET {{SportMatch_HostAddress}}/stats/active-users
 
 ### 3. Logout (requires token)
 POST {{SportMatch_HostAddress}}/accounts/logout
 Authorization: Bearer {{login.response.body.$.token}}
 
 ### 4. Check count after logout (expect 0)
-GET {{SportMatch_HostAddress}}/metrics/active-users
+GET {{SportMatch_HostAddress}}/stats/active-users

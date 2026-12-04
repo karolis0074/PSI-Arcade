@@ -2,8 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Exceptions;
+using SportMatch.API.Monitoring;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Accounts;
 
 namespace SportMatch.API.Controllers;
 
@@ -13,13 +14,13 @@ public class AccountsController : ControllerBase
 {
     private readonly IAccountService _accountService;
     private readonly IAuthService _authService;
-    private readonly ILiveMetricsService _metrics;
+    private readonly IActiveUserTracker _activeUserTracker;
 
-    public AccountsController(IAccountService accountService, IAuthService authService, ILiveMetricsService metrics)
+    public AccountsController(IAccountService accountService, IAuthService authService, IActiveUserTracker activeUserTracker)
     {
         _accountService = accountService;
         _authService = authService;
-        _metrics = metrics;
+        _activeUserTracker = activeUserTracker;
     }
 
     private string GetUsername() => User.Identity!.Name!;
@@ -52,7 +53,7 @@ public class AccountsController : ControllerBase
         if (token is null)
             return Unauthorized();
 
-        _metrics.UserConnected(request.Username);
+        _activeUserTracker.UserConnected(request.Username);
 
         return Ok(new { token });
     }
@@ -61,7 +62,7 @@ public class AccountsController : ControllerBase
     [HttpPost("logout")]
     public IActionResult Logout()
     {
-        _metrics.UserDisconnected(GetUsername());
+        _activeUserTracker.UserDisconnected(GetUsername());
         return Ok(new { message = "Sėkmingai atsijungta" });
     }
 

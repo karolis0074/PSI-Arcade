@@ -1,4 +1,6 @@
-namespace SportMatch.API.Services;
+using SportMatch.API.Monitoring;
+
+namespace SportMatch.API.Middleware;
 
 public class ActivityMiddleware
 {
@@ -9,14 +11,14 @@ public class ActivityMiddleware
         _next = next;
     }
 
-    public async Task InvokeAsync(HttpContext context, ILiveMetricsService metrics)
+    public async Task InvokeAsync(HttpContext context, IActiveUserTracker activeUserTracker)
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
             var username = context.User.Identity.Name;
             if (!string.IsNullOrEmpty(username))
             {
-                metrics.Heartbeat(username);
+                activeUserTracker.Heartbeat(username);
             }
         }
 

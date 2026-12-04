@@ -5,7 +5,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Accounts;
 
 public class CryptService : ICryptService
 {

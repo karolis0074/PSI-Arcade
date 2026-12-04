@@ -1,6 +1,6 @@
 using SportMatch.API.Models;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Accounts;
 
 namespace SportMatch.API.Tests.Fakes;
 
