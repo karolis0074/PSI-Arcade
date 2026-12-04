@@ -23,8 +23,30 @@ jobs:
       - name: Build
         run: dotnet build PSI-Arcade.sln --no-restore -warnaserror
 
-      - name: Test
-        run: dotnet test PSI-Arcade.sln --no-build
+      - name: Unit tests
+        run: dotnet test SportMatch.API.Tests --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory coverage/unit
+
+      - name: Integration tests
+        run: dotnet test SportMatch.API.IntegrationTests --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory coverage/integration
+
+      - name: Coverage summary
+        run: |
+          echo "| Tests | Line coverage |" >> $GITHUB_STEP_SUMMARY
+          echo "| --- | --- |" >> $GITHUB_STEP_SUMMARY
+          for suite in unit integration; do
+            rate=$(sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' coverage/$suite/*/coverage.cobertura.xml)
+            percent=$(awk "BEGIN { printf \"%.1f\", $rate * 100 }")
+            echo "$suite: $percent%"
+            echo "| $suite | $percent% |" >> $GITHUB_STEP_SUMMARY
+          done
+
+      # turn on once unit and integration coverage are both at least 80%
+      # - name: Check coverage is at least 80%
+      #   run: |
+      #     for suite in unit integration; do
+      #       rate=$(sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' coverage/$suite/*/coverage.cobertura.xml)
+      #       awk "BEGIN { exit !($rate >= 0.80) }" || { echo "$suite coverage is below 80%"; exit 1; }
+      #     done
 
   frontend:
     runs-on: ubuntu-latest
