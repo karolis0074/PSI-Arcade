@@ -10,7 +10,7 @@ public class FakeAuthService : IAuthService
 
     public bool CheckLoginResult { get; set; } = true;
 
-    public bool VerifyPassword(Account account, string password) => CheckLoginResult;
+    public bool VerifyPassword(Account? account, string password) => CheckLoginResult;
 
     public Task<bool> CheckLoginAsync(string username, string password) => Task.FromResult(CheckLoginResult);
 
