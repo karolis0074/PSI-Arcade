@@ -1,9 +1,11 @@
+using SportMatch.API.Common;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
+using SportMatch.API.Monitoring;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Games;
 
 // creating and deleting games, with all the rules (start time, field exists, field capacity, host only)
 public class GameManagerService : IGameManagerService
@@ -11,11 +13,11 @@ public class GameManagerService : IGameManagerService
     private readonly IGameRepository _gameRepository;
     private readonly ISportFieldRepository _sportFieldRepository;
     private readonly IClock _clock;
-    private readonly InstrumentationSource _instrumentation;
+    private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<GameManagerService> _logger;
 
     public GameManagerService(IGameRepository gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
-        InstrumentationSource instrumentation, ILogger<GameManagerService> logger)
+        IInstrumentationSource instrumentation, ILogger<GameManagerService> logger)
     {
         _gameRepository = gameRepository;
         _sportFieldRepository = sportFieldRepository;
@@ -52,7 +54,7 @@ public class GameManagerService : IGameManagerService
         game.UpdateStatus();
 
         await _gameRepository.AddAsync(game);
-        _instrumentation.GamesCreated.Add(1);
+        _instrumentation.GameCreated(game.MaxPlayers);
         _logger.LogInformation("Game {GameId} created by {Username} on field {FieldId}",
             game.Id, username, game.FootballFieldId);
         return new CreateGameResult(game, null);

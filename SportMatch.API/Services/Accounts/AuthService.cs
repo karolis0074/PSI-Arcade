@@ -1,17 +1,18 @@
 using SportMatch.API.Models;
+using SportMatch.API.Monitoring;
 using SportMatch.API.Repositories;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Accounts;
 
 public class AuthService : IAuthService
 {
     private readonly IAccountRepository _accountRepository;
     private readonly ICryptService _cryptService;
-    private readonly InstrumentationSource _instrumentation;
+    private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(IAccountRepository accountRepository, ICryptService cryptService,
-        InstrumentationSource instrumentation, ILogger<AuthService> logger)
+        IInstrumentationSource instrumentation, ILogger<AuthService> logger)
     {
         _accountRepository = accountRepository;
         _cryptService = cryptService;
@@ -38,7 +39,7 @@ public class AuthService : IAuthService
         var account = await _accountRepository.GetByUsernameAsync(username);
         if (account is null || !VerifyPassword(account, password))
         {
-            _instrumentation.FailedLogins.Add(1);
+            _instrumentation.LoginFailed();
             _logger.LogWarning("Failed login for {Username}", username);
             return null;
         }

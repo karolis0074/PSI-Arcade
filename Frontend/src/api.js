@@ -210,8 +210,8 @@ export const games = {
     }),
 };
 
-// gyvos metrikos (/stats)
-export const metrics = {
+// gyva statistika (/stats)
+export const stats = {
   // grazina kiek vartotoju dabar prisijungusiu
   activeUsers: () => request('/stats/active-users', { auth: true }),
 };

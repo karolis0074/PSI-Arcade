@@ -1,4 +1,4 @@
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Utilities;
 
 // distance between two points on the earth, calculated with the haversine formula
 public static class GeoDistance

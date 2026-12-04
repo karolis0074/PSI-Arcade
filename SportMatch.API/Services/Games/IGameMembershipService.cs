@@ -2,7 +2,7 @@
 using SportMatch.API.Models;
 using SportMatch.API.Results;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Games;
 
 public interface IGameMembershipService
 {

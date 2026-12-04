@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportMatch.API.Extensions;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Controllers;
 

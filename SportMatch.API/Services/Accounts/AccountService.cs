@@ -3,7 +3,7 @@ using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Accounts;
 
 public class AccountService : IAccountService
 {

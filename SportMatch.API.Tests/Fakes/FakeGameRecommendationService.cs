@@ -1,5 +1,5 @@
 using SportMatch.API.DataTransferObjects.Responses;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Tests.Fakes;
 

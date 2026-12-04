@@ -1,9 +1,11 @@
+using SportMatch.API.Common;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Extensions;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
+using SportMatch.API.Utilities;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Games;
 
 public class GameRecommendationService : IGameRecommendationService
 {

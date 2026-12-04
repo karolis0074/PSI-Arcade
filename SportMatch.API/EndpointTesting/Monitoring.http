@@ -1,0 +1,50 @@
+@SportMatch_HostAddress = http://localhost:5108
+
+# Monitoring demo: send the requests top to bottom, then watch the
+# "SportMatch API" dashboard in Grafana (http://localhost:3010)
+
+### 1. Health: 200 + "Healthy" when the API and database work, 503 otherwise
+GET {{SportMatch_HostAddress}}/health
+
+### 2. Register the demo user (200, or 409 if it already exists)
+POST {{SportMatch_HostAddress}}/accounts
+Content-Type: application/json
+
+{ "username": "karolis123", "password": "test1234" }
+
+### 3. Wrong password (expect 401) -> "Failed logins" goes up
+POST {{SportMatch_HostAddress}}/accounts/login
+Content-Type: application/json
+
+{ "username": "karolis123", "password": "wrong-password" }
+
+### 4. Correct login -> "Active users" goes up
+# @name login
+POST {{SportMatch_HostAddress}}/accounts/login
+Content-Type: application/json
+
+{ "username": "karolis123", "password": "test1234" }
+
+### 5. Create a game -> "Games" goes up, "Game size distribution" gets a bar at 10
+POST {{SportMatch_HostAddress}}/games
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "footballFieldId": 1, "startTime": "2027-01-01T18:00:00Z", "maxPlayers": 10 }
+
+### 6. Create a smaller game -> second bar in "Game size distribution"
+POST {{SportMatch_HostAddress}}/games
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "footballFieldId": 1, "startTime": "2027-01-02T18:00:00Z", "maxPlayers": 4 }
+
+### 7. Live active users for the frontend (expect { "activeUsers": 1 })
+GET {{SportMatch_HostAddress}}/stats/active-users
+Authorization: Bearer {{login.response.body.$.token}}
+
+### 8. Unknown URL (expect 404) -> shows up in "Requests per second by status code"
+GET {{SportMatch_HostAddress}}/does-not-exist
+
+### 9. Raw Prometheus metrics (what Prometheus collects every 5 s)
+GET {{SportMatch_HostAddress}}/metrics

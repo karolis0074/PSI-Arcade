@@ -1,7 +1,7 @@
 using SportMatch.API.Data;
 using SportMatch.API.Models;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Games;
 using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;

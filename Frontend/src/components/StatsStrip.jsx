@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { games as gamesApi, metrics } from '../api.js';
+import { games as gamesApi, stats } from '../api.js';
 import { useFields } from '../useFields.js';
 
 const REFRESH_MS = 30000;
@@ -10,7 +10,7 @@ export default function StatsStrip({ upcoming }) {
   const [activeUsers, setActiveUsers] = useState(null);
 
   const load = useCallback(async () => {
-    const [s, l] = await Promise.allSettled([gamesApi.statistics(), metrics.activeUsers()]);
+    const [s, l] = await Promise.allSettled([gamesApi.statistics(), stats.activeUsers()]);
     setStats(s.status === 'fulfilled' ? s.value : null);
     setActiveUsers(l.status === 'fulfilled' ? l.value?.activeUsers ?? 0 : null);
   }, []);

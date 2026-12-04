@@ -1,9 +1,10 @@
+using SportMatch.API.Common;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Games;
 
 public class GameMembershipService : IGameMembershipService
 {
