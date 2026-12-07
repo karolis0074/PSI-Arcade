@@ -1,4 +1,4 @@
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Common;
 
 // real clock used by the app
 public class SystemClock : IClock

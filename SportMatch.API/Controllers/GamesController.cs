@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Controllers;
 

@@ -1,8 +1,9 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
 using SportMatch.API.Results;
-using SportMatch.API.Services;
+using SportMatch.API.Services.Games;
 using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;
@@ -17,13 +18,16 @@ public class GameManagerServiceTests
     private readonly FakeGameRepository _gameRepository = new();
     private readonly FakeSportFieldRepository _fieldRepository = new();
     private readonly FakeClock _clock = new();
+    private readonly FakeInstrumentationSource _instrumentation = new();
     private readonly GameManagerService _service;
 
     // xUnit creates a new instance for every test, so every test starts with clean fakes
     public GameManagerServiceTests()
     {
         _fieldRepository.Add(new SportField { Id = FieldId, Name = "Test field", Capacity = FieldCapacity });
-        _service = new GameManagerService(_gameRepository, _fieldRepository, _clock);
+        _service = new GameManagerService(_gameRepository, _fieldRepository, _clock,
+            _instrumentation,
+            NullLogger<GameManagerService>.Instance);
     }
 
     private CreateGameRequest ValidRequest(int maxPlayers = 4) =>
@@ -59,6 +63,8 @@ public class GameManagerServiceTests
         Assert.Equal(4, saved.MaxPlayers);
         Assert.Equal("host", Assert.Single(saved.JoinedUsernames));
         Assert.Equal(GameStatus.Open, saved.Status);
+        Assert.Equal(1, _instrumentation.GamesCreated);
+        Assert.Equal(4, Assert.Single(_instrumentation.GameSizes));
     }
 
     [Fact]
@@ -71,6 +77,7 @@ public class GameManagerServiceTests
         Assert.Null(result.Game);
         Assert.Equal("StartTime must be in the future", result.Error);
         Assert.Empty(await _service.GetAllAsync());
+        Assert.Equal(0, _instrumentation.GamesCreated);
     }
 
     [Fact]

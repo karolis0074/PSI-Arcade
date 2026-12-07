@@ -1,8 +1,8 @@
-using SportMatch.API.Services;
+using SportMatch.API.Monitoring;
 
 namespace SportMatch.API.Tests.Fakes;
 
-public class FakeLiveMetricsService : ILiveMetricsService
+public class FakeActiveUserTracker : IActiveUserTracker
 {
     public void UserConnected(string username) { }
 

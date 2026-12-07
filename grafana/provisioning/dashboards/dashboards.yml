@@ -1,0 +1,10 @@
+# loads every dashboard JSON from /var/lib/grafana/dashboards
+apiVersion: 1
+
+providers:
+  - name: SportMatch
+    folder: SportMatch
+    type: file
+    updateIntervalSeconds: 10   # picks up changes to the JSON file
+    options:
+      path: /var/lib/grafana/dashboards

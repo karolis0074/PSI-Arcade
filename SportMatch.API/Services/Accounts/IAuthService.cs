@@ -1,6 +1,6 @@
 ﻿using SportMatch.API.Models;
 
-namespace SportMatch.API.Services;
+namespace SportMatch.API.Services.Accounts;
 
 public interface IAuthService
 {
