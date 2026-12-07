@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { games as gamesApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { isParticipant, parseDate, statusKey } from '../format.js';
@@ -11,16 +11,36 @@ import { navigate } from '../router.js';
 
 const REFRESH_MS = 15000;
 
+const OPTIONS = [
+  { value: 'recommended', label: 'Rekomenduojami' },
+  { value: 'mine', label: 'Mano' },
+];
+
+// ar zaidimas dar nepraejo
+const isUpcoming = (g, now) => parseDate(g.startTime) > now && statusKey(g.status) !== 'Completed';
+
+// bando gauti vartotojo vieta; jei nesutinka ar nepavyksta - grazina null
+function getLocation() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude }),
+      () => resolve(null),
+      { timeout: 10000, maximumAge: 300000 }
+    );
+  });
+}
+
 export default function GamesPage() {
   const { user } = useAuth();
   const { byId } = useFields();
   const [list, setList] = useState(null);
-  const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('upcoming');
   const [recommended, setRecommended] = useState(null);
-  const [locationDenied, setLocationDenied] = useState(false);
+  const [error, setError] = useState(null);
+  const [filter, setFilter] = useState('recommended');
+  const location = useRef(undefined); // undefined - dar neklausta, null - vietos nera
 
-  const load = useCallback(async () => {
+  const loadGames = useCallback(async () => {
     try {
       const data = await gamesApi.getAll();
       setList(Array.isArray(data) ? data : []);
@@ -30,80 +50,41 @@ export default function GamesPage() {
     }
   }, []);
 
+  const loadRecommended = useCallback(async () => {
+    if (location.current === undefined) location.current = await getLocation();
+    try {
+      const data = await gamesApi.recommended(location.current ?? {});
+      setRecommended(Array.isArray(data) ? data : []);
+      setError(null);
+    } catch (err) {
+      setError(err);
+    }
+  }, []);
+
+  const load = useCallback(() => Promise.all([loadGames(), loadRecommended()]), [loadGames, loadRecommended]);
+
   useEffect(() => {
     load();
     const t = setInterval(load, REFRESH_MS);
     return () => clearInterval(t);
   }, [load]);
 
-  const loadRecommended = useCallback(() => {
-    setRecommended(null);
-    const fetchRecommended = async (location) => {
-      try {
-        const data = await gamesApi.recommended(location);
-        setRecommended(Array.isArray(data) ? data : []);
-        setError(null);
-      } catch (err) {
-        setError(err);
-      }
-    };
-    if (!navigator.geolocation) {
-      setLocationDenied(true);
-      fetchRecommended();
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocationDenied(false);
-        fetchRecommended({ lat: position.coords.latitude, lng: position.coords.longitude });
-      },
-      () => {
-        setLocationDenied(true);
-        fetchRecommended();
-      },
-      { timeout: 10000, maximumAge: 300000 }
-    );
-  }, []);
-
-  useEffect(() => {
-    if (filter === 'recommended') loadRecommended();
-  }, [filter, loadRecommended]);
-
   const upcomingCount = useMemo(() => {
     if (!list) return null;
     const now = Date.now();
-    return list.filter((g) => parseDate(g.startTime) > now && statusKey(g.status) !== 'Completed').length;
+    return list.filter((g) => isUpcoming(g, now)).length;
   }, [list]);
 
-  const shown = useMemo(() => {
-    if (!list) return [];
+  const mine = useMemo(() => {
+    if (!list) return null;
     const now = Date.now();
-    const sorted = [...list].sort((a, b) => parseDate(a.startTime) - parseDate(b.startTime));
-    switch (filter) {
-      case 'upcoming':
-        return sorted.filter((g) => parseDate(g.startTime) > now && statusKey(g.status) !== 'Completed');
-      case 'mine':
-        return sorted.filter((g) => isParticipant(g, user?.username));
-      case 'past':
-        return sorted
-          .filter((g) => parseDate(g.startTime) <= now || statusKey(g.status) === 'Completed')
-          .reverse();
-      default:
-        return sorted;
-    }
-  }, [list, filter, user]);
+    return list
+      .filter((g) => isUpcoming(g, now) && isParticipant(g, user?.username))
+      .sort((a, b) => parseDate(a.startTime) - parseDate(b.startTime));
+  }, [list, user]);
 
-  const options = [
-    { value: 'upcoming', label: 'Būsimi' },
-    ...(user ? [{ value: 'recommended', label: 'Rekomenduojami' }] : []),
-    ...(user ? [{ value: 'mine', label: 'Mano' }] : []),
-    { value: 'past', label: 'Praėję' },
-  ];
-
-  const createHref = user ? '#/create' : '#/login?next=/create';
   const isRecommended = filter === 'recommended';
-  const items = isRecommended ? recommended : list;
-  const count = isRecommended ? recommended?.length : shown.length;
+  const games = isRecommended ? recommended?.map((r) => r.game) : mine;
 
   return (
     <div className="page">
@@ -112,7 +93,7 @@ export default function GamesPage() {
           <h1 className="large-title">Žaidimai</h1>
           <p className="subtitle">Raskite žaidimą netoliese arba sukurkite savo.</p>
         </div>
-        <Button onClick={() => navigate(createHref.slice(1))} className="hide-mobile">
+        <Button onClick={() => navigate('/create')} className="hide-mobile">
           <IconPlus width={18} height={18} strokeWidth={2.2} /> Naujas žaidimas
         </Button>
       </div>
@@ -120,61 +101,34 @@ export default function GamesPage() {
       <StatsStrip upcoming={upcomingCount} />
 
       <div className="toolbar">
-        <Segmented options={options} value={filter} onChange={setFilter} label="Filtras" />
-        {items && <span className="muted small">{count} žaid.</span>}
+        <Segmented options={OPTIONS} value={filter} onChange={setFilter} label="Filtras" />
+        {games && <span className="muted small">{games.length} žaid.</span>}
       </div>
 
-      <ErrorNote error={error} onRetry={isRecommended ? loadRecommended : load} />
+      <ErrorNote error={error} onRetry={load} />
 
-      {!items && !error && <Spinner />}
+      {!games && !error && <Spinner />}
 
-      {isRecommended && recommended && locationDenied && (
-        <p className="muted small location-note">
-          Vieta nenustatyta, todėl atstumas nevertinamas.
-          <button type="button" className="link" onClick={loadRecommended}>
-            Bandyti dar kartą
-          </button>
-        </p>
-      )}
-
-      {isRecommended && recommended?.length === 0 && (
+      {games?.length === 0 && (
         <EmptyState
           icon={<IconCalendar width={40} height={40} strokeWidth={1.4} />}
-          title="Rekomendacijų nėra"
-          text="Šiuo metu nėra būsimų žaidimų su laisvomis vietomis, kuriuose dar nedalyvaujate."
-        />
-      )}
-
-      {isRecommended && recommended?.length > 0 && (
-        <div className="card-list">
-          {recommended.map((r) => (
-            <GameCard key={r.game.id} game={r.game} field={byId.get(r.game.footballFieldId)} />
-          ))}
-        </div>
-      )}
-
-      {!isRecommended && list && shown.length === 0 && (
-        <EmptyState
-          icon={<IconCalendar width={40} height={40} strokeWidth={1.4} />}
-          title={filter === 'mine' ? 'Jūs dar nedalyvaujate žaidimuose' : 'Žaidimų nėra'}
+          title={isRecommended ? 'Rekomendacijų nėra' : 'Jūs dar nedalyvaujate žaidimuose'}
           text={
-            filter === 'past'
-              ? 'Čia matysite įvykusius žaidimus.'
-              : 'Būkite pirmas – sukurkite žaidimą ir pakvieskite kitus.'
+            isRecommended
+              ? 'Šiuo metu nėra būsimų žaidimų su laisvomis vietomis, kuriuose dar nedalyvaujate.'
+              : 'Prisijunkite prie rekomenduojamo žaidimo arba sukurkite savo.'
           }
           action={
-            filter !== 'past' && (
-              <a href={createHref} className="btn btn-primary">
-                Sukurti žaidimą
-              </a>
-            )
+            <a href="#/create" className="btn btn-primary">
+              Sukurti žaidimą
+            </a>
           }
         />
       )}
 
-      {!isRecommended && shown.length > 0 && (
+      {games?.length > 0 && (
         <div className="card-list">
-          {shown.map((g) => (
+          {games.map((g) => (
             <GameCard key={g.id} game={g} field={byId.get(g.footballFieldId)} />
           ))}
         </div>

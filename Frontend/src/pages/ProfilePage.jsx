@@ -7,7 +7,7 @@ import { useToast } from '../components/Toast.jsx';
 import { navigate } from '../router.js';
 
 export default function ProfilePage() {
-  const { user, logout, setDisplayName } = useAuth();
+  const { user, logout } = useAuth();
   const toast = useToast();
   const [open, setOpen] = useState(null);
   const [games, setGames] = useState(null);
@@ -38,9 +38,8 @@ export default function ProfilePage() {
   return (
     <div className="page page-narrow">
       <div className="profile-head">
-        <span className="avatar avatar-lg">{initials(user.displayName)}</span>
-        <h1 className="title">{user.displayName}</h1>
-        <p className="muted">@{user.username}</p>
+        <span className="avatar avatar-lg">{initials(user.username)}</span>
+        <h1 className="title">{user.username}</h1>
       </div>
 
       <div className="stats">
@@ -50,17 +49,6 @@ export default function ProfilePage() {
       </div>
 
       <Group title="Paskyra">
-        <Row label="Rodomas vardas" value={user.displayName} onClick={() => toggle('name')} />
-        {open === 'name' && (
-          <ChangeName
-            user={user}
-            onDone={(name) => {
-              setDisplayName(name);
-              setOpen(null);
-              toast('Vardas pakeistas', 'success');
-            }}
-          />
-        )}
         <Row label="Slaptažodis" value="••••••••" onClick={() => toggle('password')} />
         {open === 'password' && (
           <ChangePassword
@@ -118,25 +106,6 @@ function useSubmit(fn) {
     }
   }
   return { busy, error, setError, run };
-}
-
-function ChangeName({ user, onDone }) {
-  const [name, setName] = useState(user.displayName);
-  const { busy, error, setError, run } = useSubmit(async () => {
-    const newName = name.trim();
-    if (newName.length < 3 || newName.length > 20) return setError('Vardas turi būti 3–20 simbolių.');
-    await accounts.changeName({ newName });
-    onDone(newName);
-  });
-  return (
-    <form className="inline-form" onSubmit={run}>
-      <TextField label="Naujas vardas" value={name} onChange={(e) => setName(e.target.value)} maxLength={20} />
-      {error && <div className="note note-error">{error}</div>}
-      <Button type="submit" loading={busy}>
-        Išsaugoti
-      </Button>
-    </form>
-  );
 }
 
 function ChangePassword({ user, onDone }) {

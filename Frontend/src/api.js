@@ -148,19 +148,14 @@ async function request(path, { method = 'GET', body, query, auth = false, messag
 
 // paskyros endpointai (/accounts)
 export const accounts = {
-  // grazina vartotojo rodoma varda
-  getName: (username) => request('/accounts/getname', { query: { username } }),
   // sukuria nauja paskyra
-  register: ({ displayName, username, password }) =>
-    request('/accounts', { method: 'POST', body: { displayName, username, password } }),
+  register: ({ username, password }) =>
+    request('/accounts', { method: 'POST', body: { username, password } }),
   // prisijungia ir grazina jwt tokena
   login: ({ username, password }) =>
     request('/accounts/login', { method: 'POST', body: { username, password } }),
   // atsijungia, kad vartotojas nebebutu skaiciuojamas kaip prisijunges
   logout: () => request('/accounts/logout', { method: 'POST', auth: true }),
-  // pakeicia prisijungusio vartotojo rodoma varda
-  changeName: ({ newName }) =>
-    request('/accounts/changename', { method: 'POST', body: { newName }, auth: true }),
   // pakeicia slaptazodi, reikia senojo slaptazodzio
   changePassword: ({ oldPassword, newPassword }) =>
     request('/accounts/me/password', {

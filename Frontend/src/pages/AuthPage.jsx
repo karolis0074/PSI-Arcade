@@ -4,9 +4,8 @@ import { Button, Segmented, TextField } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { navigate } from '../router.js';
 
-function validateRegister({ displayName, username, password, confirm }) {
+function validateRegister({ username, password, confirm }) {
   const e = {};
-  if (displayName.trim().length < 3 || displayName.trim().length > 20) e.displayName = '3–20 simbolių.';
   if (username.trim().length < 3 || username.trim().length > 20) e.username = '3–20 simbolių.';
   if (password.length < 8 || password.length > 30) e.password = '8–30 simbolių.';
   if (confirm !== password) e.confirm = 'Slaptažodžiai nesutampa.';
@@ -17,7 +16,7 @@ export default function AuthPage({ mode: initialMode = 'login', next }) {
   const { user, login, register } = useAuth();
   const toast = useToast();
   const [mode, setMode] = useState(initialMode === 'register' ? 'register' : 'login');
-  const [form, setForm] = useState({ displayName: '', username: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ username: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -43,7 +42,7 @@ export default function AuthPage({ mode: initialMode = 'login', next }) {
     setBusy(true);
     try {
       if (mode === 'register') {
-        await register(form.displayName.trim(), form.username.trim(), form.password);
+        await register(form.username.trim(), form.password);
         toast('Paskyra sukurta', 'success');
       } else {
         await login(form.username.trim(), form.password);
@@ -59,7 +58,7 @@ export default function AuthPage({ mode: initialMode = 'login', next }) {
       <div className="auth-card">
         <h1 className="title">{mode === 'login' ? 'Prisijungti' : 'Sukurti paskyrą'}</h1>
         <p className="subtitle">
-          {mode === 'login' ? 'Sveiki sugrįžę į PAVADINIMAS.' : 'Organizuokite žaidimus ir prisijunkite prie kitų.'}
+          {mode === 'login' ? 'Sveiki sugrįžę į SportsMatch.' : 'Organizuokite žaidimus ir prisijunkite prie kitų.'}
         </p>
 
         <Segmented
@@ -77,16 +76,6 @@ export default function AuthPage({ mode: initialMode = 'login', next }) {
         />
 
         <form className="form" onSubmit={handleSubmit} noValidate>
-          {mode === 'register' && (
-            <TextField
-              label="Rodomas vardas"
-              autoComplete="name"
-              value={form.displayName}
-              onChange={set('displayName')}
-              error={errors.displayName}
-              maxLength={20}
-            />
-          )}
           <TextField
             label="Vartotojo vardas"
             autoComplete="username"
