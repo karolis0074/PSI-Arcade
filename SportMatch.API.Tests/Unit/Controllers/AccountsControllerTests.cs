@@ -2,7 +2,9 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
+using NSubstitute.ExceptionExtensions;
 using SportMatch.API.Controllers;
+using SportMatch.API.Exceptions;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Monitoring;
 using SportMatch.API.Results;
@@ -58,6 +60,30 @@ public class AccountsControllerTests
         Assert.IsType<ConflictResult>(result);
     }
 
+    [Fact]
+    public async Task Register_ServiceReturnsInvalidInput_ReturnsBadRequest()
+    {
+        _accountService.RegisterAsync("petras", "password123").Returns(RegisterResult.InvalidInput);
+        var controller = CreateController("jonas");
+
+        var result = await controller.Register(ValidRegisterRequest());
+
+        Assert.IsType<BadRequestResult>(result);
+    }
+
+    [Fact]
+    public async Task Register_ServiceThrowsInvalidAccount_ReturnsBadRequestWithMessage()
+    {
+        _accountService.RegisterAsync("petras", "password123")
+            .ThrowsAsync(new InvalidAccountException("Username must be 3-20 characters long."));
+        var controller = CreateController("jonas");
+
+        var result = await controller.Register(ValidRegisterRequest());
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal("Username must be 3-20 characters long.", badRequest.Value);
+    }
+
     // login
 
     [Fact]
@@ -85,6 +111,19 @@ public class AccountsControllerTests
 
         Assert.IsType<UnauthorizedResult>(result);
         _activeUserTracker.DidNotReceive().UserConnected(Arg.Any<string>());
+    }
+
+    // logout
+
+    [Fact]
+    public void Logout_LoggedInUser_MarksUserAsDisconnected()
+    {
+        var controller = CreateController("petras");
+
+        var result = controller.Logout();
+
+        Assert.IsType<OkObjectResult>(result);
+        _activeUserTracker.Received(1).UserDisconnected("petras");
     }
 
     // change password
