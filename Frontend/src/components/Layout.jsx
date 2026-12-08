@@ -23,7 +23,7 @@ export default function Layout({ active, minimal, children }) {
                 <path d="m12 7.5 3.2 2.3-1.2 3.7h-4l-1.2-3.7Z" fill="currentColor" stroke="none" />
               </svg>
             </span>
-            PAVADINIMAS
+            SportsMatch
           </a>
           {!minimal && (
             <nav className="nav">
@@ -38,8 +38,8 @@ export default function Layout({ active, minimal, children }) {
             <div className="header-end">
               {user ? (
                 <a href="#/profile" className={`account-chip${active === 'profile' ? ' active' : ''}`}>
-                  <span className="avatar avatar-sm">{initials(user.displayName)}</span>
-                  <span className="account-name">{user.displayName}</span>
+                  <span className="avatar avatar-sm">{initials(user.username)}</span>
+                  <span className="account-name">{user.username}</span>
                 </a>
               ) : (
                 <a href="#/login" className="btn btn-primary btn-sm">

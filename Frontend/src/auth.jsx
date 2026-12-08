@@ -1,17 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { accounts, isTokenExpired, setSessionExpiredHandler, setToken, usernameFromToken } from './api.js';
+import { accounts, isTokenExpired, setSessionExpiredHandler, stats, setToken, usernameFromToken } from './api.js';
 import { useToast } from './components/Toast.jsx';
 import { navigate } from './router.js';
 
 const AuthContext = createContext(null);
-const KEY = 'pavadinimas.user';
+const KEY = 'sportsmatch.user';
+const OLD_KEY = 'pavadinimas.user';
+const HEARTBEAT_MS = 60000;
 
 function load() {                         //atkuria useri po refresho
   try {
-    const user = JSON.parse(localStorage.getItem(KEY)) ?? null;
-    if (!user?.token || isTokenExpired(user.token)) return null;
-    setToken(user.token);
-    return user;
+    const stored = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)) ?? null;
+    if (!stored?.token || isTokenExpired(stored.token)) return null;
+    const username = usernameFromToken(stored.token) ?? stored.username;
+    if (!username) return null;
+    setToken(stored.token);
+    return { username, token: stored.token };
   } catch {
     return null;
   }
@@ -19,18 +23,10 @@ function load() {                         //atkuria useri po refresho
 
 function persist(user) {                 // iraso i localStoraga
   try {
+    localStorage.removeItem(OLD_KEY);
     if (user) localStorage.setItem(KEY, JSON.stringify(user));
     else localStorage.removeItem(KEY);
   } catch {
-  }
-}
-
-async function fetchDisplayName(username) {         //paima varda
-  try {
-    const res = await accounts.getName(username);
-    return res?.displayName ?? res?.DisplayName ?? username;
-  } catch {
-    return username;
   }
 }
 
@@ -56,35 +52,27 @@ export function AuthProvider({ children }) {
     });
   }, [save, toast]);
 
+  // kol vartotojas prisijunges, periodiskai pranesa backend, kad jis aktyvus
+  // (kitaip "Prisijunge dabar" ji pamirstu, jei ilgiau neatlieka jokiu veiksmu)
   useEffect(() => {
     if (!user) return;
-    accounts.getName(user.username).then(            // patikra atidarius puslapi
-      (res) => {
-        const displayName = res?.displayName ?? user.displayName;
-        if (displayName !== user.displayName) save({ ...user, displayName });
-      },
-      (err) => {
-        if (err.status === 404) save(null);
-      }
-    );
-  }, []);
+    const t = setInterval(() => stats.activeUsers().catch(() => {}), HEARTBEAT_MS);
+    return () => clearInterval(t);
+  }, [user]);
 
   const login = useCallback(
     async (username, password) => {
       const res = await accounts.login({ username, password });
       const token = res?.token ?? res?.Token;
       if (!token) throw new Error('Įvyko klaida.');
-      setToken(token);
-      const realUsername = usernameFromToken(token) ?? username;
-      const displayName = await fetchDisplayName(realUsername);
-      save({ username: realUsername, displayName, token });
+      save({ username: usernameFromToken(token) ?? username, token });
     },
     [save]
   );
 
   const register = useCallback(
-    async (displayName, username, password) => {
-      await accounts.register({ displayName, username, password });
+    async (username, password) => {
+      await accounts.register({ username, password });
       await login(username, password);
     },
     [login]
@@ -96,16 +84,8 @@ export function AuthProvider({ children }) {
     navigate('/games');
   }, [save]);
 
-  const setDisplayName = useCallback(
-    (displayName) => {
-      const u = userRef.current;
-      save(u ? { ...u, displayName } : null);
-    },
-    [save]
-  );
-
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, setDisplayName }}>
+    <AuthContext.Provider value={{ user, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );
