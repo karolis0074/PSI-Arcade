@@ -1,48 +1,58 @@
 using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using SportMatch.API.Common;
 using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
+using SportMatch.API.Monitoring;
+using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 using SportMatch.API.Services.Games;
-using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;
 
-// Unit tests: GameManagerService gets FAKE repositories (lists in memory),
-// and every result is checked only through the service's public methods.
+// Unit tests: GameManagerService gets fake repositories, clock and metrics made by NSubstitute,
+// so no database is used and the result never depends on the real time.
 public class GameManagerServiceTests
 {
     private const int FieldId = 1;
     private const int FieldCapacity = 10;
 
-    private readonly FakeGameRepository _gameRepository = new();
-    private readonly FakeSportFieldRepository _fieldRepository = new();
-    private readonly FakeClock _clock = new();
-    private readonly FakeInstrumentationSource _instrumentation = new();
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly ISportFieldRepository _fieldRepository = Substitute.For<ISportFieldRepository>();
+    private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly IInstrumentationSource _instrumentation = Substitute.For<IInstrumentationSource>();
     private readonly GameManagerService _service;
 
     // xUnit creates a new instance for every test, so every test starts with clean fakes
     public GameManagerServiceTests()
     {
-        _fieldRepository.Add(new SportField { Id = FieldId, Name = "Test field", Capacity = FieldCapacity });
+        _clock.UtcNow.Returns(Now);
+        _fieldRepository.GetByIdAsync(FieldId)
+            .Returns(new SportField { Id = FieldId, Name = "Test field", Capacity = FieldCapacity });
         _service = new GameManagerService(_gameRepository, _fieldRepository, _clock,
             _instrumentation,
             NullLogger<GameManagerService>.Instance);
     }
 
-    private CreateGameRequest ValidRequest(int maxPlayers = 4) =>
-        new(FieldId, _clock.UtcNow.AddDays(1), maxPlayers);
+    private static CreateGameRequest ValidRequest(int maxPlayers = 4) =>
+        new(FieldId, Now.AddDays(1), maxPlayers);
 
-    // puts a game straight into the fake repository
-    private Game AddGame(string host)
+    // makes a game and lets the repository find it by id
+    private Game AddGame(string host, int id = 1)
     {
-        return _gameRepository.Add(new Game
+        var game = new Game
         {
+            Id = id,
             FootballFieldId = FieldId,
             CreatedByUsername = host,
-            StartTime = _clock.UtcNow.AddDays(1),
+            StartTime = Now.AddDays(1),
             MaxPlayers = 4
-        });
+        };
+        _gameRepository.GetByIdAsync(id).Returns(game);
+        return game;
     }
 
     // ---------- Create ----------
@@ -55,53 +65,53 @@ public class GameManagerServiceTests
         var result = await _service.CreateAsync("host", request);
 
         Assert.Null(result.Error);
-        var saved = await _service.GetByIdAsync(result.Game!.Id);
-        Assert.NotNull(saved);
-        Assert.Equal("host", saved!.CreatedByUsername);
+        var saved = result.Game!;
+        Assert.Equal("host", saved.CreatedByUsername);
         Assert.Equal(FieldId, saved.FootballFieldId);
         Assert.Equal(request.StartTime, saved.StartTime);
         Assert.Equal(4, saved.MaxPlayers);
         Assert.Equal("host", Assert.Single(saved.JoinedUsernames));
         Assert.Equal(GameStatus.Open, saved.Status);
-        Assert.Equal(1, _instrumentation.GamesCreated);
-        Assert.Equal(4, Assert.Single(_instrumentation.GameSizes));
+        await _gameRepository.Received(1).AddAsync(saved);
+        _instrumentation.Received(1).GameCreated(4);
     }
 
     [Fact]
     public async Task Create_StartTimeInPast_ReturnsErrorAndDoesNotSave()
     {
-        var request = new CreateGameRequest(FieldId, _clock.UtcNow.AddHours(-1), 4);
+        var request = new CreateGameRequest(FieldId, Now.AddHours(-1), 4);
 
         var result = await _service.CreateAsync("host", request);
 
         Assert.Null(result.Game);
         Assert.Equal("StartTime must be in the future", result.Error);
-        Assert.Empty(await _service.GetAllAsync());
-        Assert.Equal(0, _instrumentation.GamesCreated);
+        await _gameRepository.DidNotReceive().AddAsync(Arg.Any<Game>());
+        _instrumentation.DidNotReceive().GameCreated(Arg.Any<int>());
     }
 
     [Fact]
     public async Task Create_StartTimeIsNow_ReturnsErrorAndDoesNotSave()
     {
-        var request = new CreateGameRequest(FieldId, _clock.UtcNow, 4);
+        var request = new CreateGameRequest(FieldId, Now, 4);
 
         var result = await _service.CreateAsync("host", request);
 
         Assert.Null(result.Game);
         Assert.Equal("StartTime must be in the future", result.Error);
-        Assert.Empty(await _service.GetAllAsync());
+        await _gameRepository.DidNotReceive().AddAsync(Arg.Any<Game>());
     }
 
     [Fact]
     public async Task Create_FieldDoesNotExist_ReturnsErrorAndDoesNotSave()
     {
-        var request = new CreateGameRequest(999, _clock.UtcNow.AddDays(1), 4);
+        _fieldRepository.GetByIdAsync(999).Returns((SportField?)null);
+        var request = new CreateGameRequest(999, Now.AddDays(1), 4);
 
         var result = await _service.CreateAsync("host", request);
 
         Assert.Null(result.Game);
         Assert.Equal("Sport field not found", result.Error);
-        Assert.Empty(await _service.GetAllAsync());
+        await _gameRepository.DidNotReceive().AddAsync(Arg.Any<Game>());
     }
 
     [Fact]
@@ -113,7 +123,7 @@ public class GameManagerServiceTests
 
         Assert.Null(result.Game);
         Assert.Equal($"MaxPlayers cannot exceed the field capacity ({FieldCapacity})", result.Error);
-        Assert.Empty(await _service.GetAllAsync());
+        await _gameRepository.DidNotReceive().AddAsync(Arg.Any<Game>());
     }
 
     [Fact]
@@ -124,20 +134,22 @@ public class GameManagerServiceTests
         var result = await _service.CreateAsync("host", request);
 
         Assert.Null(result.Error);
-        Assert.NotNull(await _service.GetByIdAsync(result.Game!.Id));
+        Assert.NotNull(result.Game);
+        await _gameRepository.Received(1).AddAsync(result.Game!);
     }
 
     // ---------- Delete ----------
 
     [Fact]
-    public async Task Delete_UserIsHost_ReturnsSuccessAndRemovesGame()
+    public async Task Delete_UserIsHost_ReturnsSuccessAndDeletesGame()
     {
         var game = AddGame(host: "host");
+        _gameRepository.DeleteAsync(game.Id).Returns(true);
 
         var result = await _service.DeleteAsync(game.Id, "host");
 
         Assert.Equal(DeleteGameResult.Success, result);
-        Assert.Null(await _service.GetByIdAsync(game.Id));
+        await _gameRepository.Received(1).DeleteAsync(game.Id);
     }
 
     [Fact]
@@ -148,26 +160,28 @@ public class GameManagerServiceTests
         var result = await _service.DeleteAsync(game.Id, "jonas");
 
         Assert.Equal(DeleteGameResult.NotHost, result);
-        Assert.NotNull(await _service.GetByIdAsync(game.Id));
+        await _gameRepository.DidNotReceive().DeleteAsync(Arg.Any<int>());
     }
 
     [Fact]
     public async Task Delete_GameDoesNotExist_ReturnsNotFound()
     {
         const int missingId = 999;
+        _gameRepository.GetByIdAsync(missingId).Returns((Game?)null);
 
         var result = await _service.DeleteAsync(missingId, "host");
 
         Assert.Equal(DeleteGameResult.NotFound, result);
+        await _gameRepository.DidNotReceive().DeleteAsync(Arg.Any<int>());
     }
 
     [Fact]
     public async Task Delete_RepositoryDeleteFails_ReturnsNotFound()
     {
         // the game exists, but another request deletes it first,
-        // so deleting it in the database fails (only possible to set up with a fake)
+        // so deleting it in the database fails
         var game = AddGame(host: "host");
-        _gameRepository.DeleteShouldFail = true;
+        _gameRepository.DeleteAsync(game.Id).Returns(false);
 
         var result = await _service.DeleteAsync(game.Id, "host");
 
@@ -200,6 +214,7 @@ public class GameManagerServiceTests
     public async Task GetHostUsername_GameDoesNotExist_ReturnsNull()
     {
         const int missingId = 999;
+        _gameRepository.GetByIdAsync(missingId).Returns((Game?)null);
 
         var host = await _service.GetHostUsernameAsync(missingId);
 
@@ -246,6 +261,7 @@ public class GameManagerServiceTests
     public async Task IsHost_GameDoesNotExist_ReturnsFalse()
     {
         const int missingId = 999;
+        _gameRepository.GetByIdAsync(missingId).Returns((Game?)null);
 
         var isHost = await _service.IsHostAsync("host", missingId);
 

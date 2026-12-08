@@ -1,18 +1,19 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NSubstitute;
 using SportMatch.API.Controllers;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
-using SportMatch.API.Tests.Fakes;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Tests.Unit.Controllers;
 
-// Unit tests: GameRecommendationsController gets a FAKE IGameRecommendationService,
+// Unit tests: GameRecommendationsController gets a fake IGameRecommendationService made by NSubstitute,
 // the scoring itself is tested in GameRecommendationServiceTests.
 public class GameRecommendationsControllerTests
 {
-    private readonly FakeGameRecommendationService _service = new();
+    private readonly IGameRecommendationService _service = Substitute.For<IGameRecommendationService>();
 
     // makes a controller with a logged-in user, so User.Identity.Name works
     private GameRecommendationsController CreateController(string username)
@@ -31,7 +32,11 @@ public class GameRecommendationsControllerTests
     [Fact]
     public async Task GetRecommended_WithLocation_ReturnsOkAndPassesUserAndLocation()
     {
-        _service.Result.Add(new RecommendedGame(new Game { Id = 1 }, 1.5, 0.8));
+        IReadOnlyList<RecommendedGame> recommended = new List<RecommendedGame>
+        {
+            new(new Game { Id = 1 }, 1.5, 0.8)
+        };
+        _service.GetRecommendedAsync("jonas", 54.68, 25.28).Returns(recommended);
         var controller = CreateController("jonas");
 
         var result = await controller.GetRecommended(54.68, 25.28);
@@ -39,22 +44,20 @@ public class GameRecommendationsControllerTests
         var ok = Assert.IsType<OkObjectResult>(result);
         var games = Assert.IsAssignableFrom<IReadOnlyList<RecommendedGame>>(ok.Value);
         Assert.Equal(1, Assert.Single(games).Game.Id);
-        Assert.Equal("jonas", _service.LastUsername);
-        Assert.Equal(54.68, _service.LastLatitude);
-        Assert.Equal(25.28, _service.LastLongitude);
+        await _service.Received(1).GetRecommendedAsync("jonas", 54.68, 25.28);
     }
 
     [Fact]
     public async Task GetRecommended_WithoutLocation_ReturnsOkAndPassesNoLocation()
     {
+        _service.GetRecommendedAsync(Arg.Any<string>(), Arg.Any<double?>(), Arg.Any<double?>())
+            .Returns(new List<RecommendedGame>());
         var controller = CreateController("jonas");
 
         var result = await controller.GetRecommended(null, null);
 
         Assert.IsType<OkObjectResult>(result);
-        Assert.True(_service.WasCalled);
-        Assert.Null(_service.LastLatitude);
-        Assert.Null(_service.LastLongitude);
+        await _service.Received(1).GetRecommendedAsync("jonas", null, null);
     }
 
     [Theory]
@@ -67,7 +70,7 @@ public class GameRecommendationsControllerTests
         var result = await controller.GetRecommended(lat, lng);
 
         Assert.IsType<BadRequestObjectResult>(result);
-        Assert.False(_service.WasCalled);
+        await _service.DidNotReceive().GetRecommendedAsync(Arg.Any<string>(), Arg.Any<double?>(), Arg.Any<double?>());
     }
 
     [Theory]
@@ -82,6 +85,6 @@ public class GameRecommendationsControllerTests
         var result = await controller.GetRecommended(lat, lng);
 
         Assert.IsType<BadRequestObjectResult>(result);
-        Assert.False(_service.WasCalled);
+        await _service.DidNotReceive().GetRecommendedAsync(Arg.Any<string>(), Arg.Any<double?>(), Arg.Any<double?>());
     }
 }

@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SportMatch.API.Models;
+using SportMatch.API.Monitoring;
 using SportMatch.API.Repositories;
 using SportMatch.API.Services.Accounts;
-using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;
 
@@ -12,7 +12,7 @@ public class AuthServiceTests
 {
     private readonly IAccountRepository _repository = Substitute.For<IAccountRepository>();
     private readonly ICryptService _crypt = Substitute.For<ICryptService>();
-    private readonly FakeInstrumentationSource _instrumentation = new();
+    private readonly IInstrumentationSource _instrumentation = Substitute.For<IInstrumentationSource>();
     private readonly AuthService _service;
 
     public AuthServiceTests()
@@ -86,7 +86,7 @@ public class AuthServiceTests
 
         // assert
         Assert.Equal("token-for-john", token);
-        Assert.Equal(0, _instrumentation.FailedLogins);
+        _instrumentation.DidNotReceive().LoginFailed();
     }
 
     [Fact]
@@ -100,7 +100,7 @@ public class AuthServiceTests
 
         // assert
         Assert.Null(token);
-        Assert.Equal(1, _instrumentation.FailedLogins);
+        _instrumentation.Received(1).LoginFailed();
         _crypt.DidNotReceive().GenerateToken(Arg.Any<Account>());
     }
 
@@ -115,6 +115,6 @@ public class AuthServiceTests
 
         // assert
         Assert.Null(token);
-        Assert.Equal(1, _instrumentation.FailedLogins);
+        _instrumentation.Received(1).LoginFailed();
     }
 }

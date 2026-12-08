@@ -1,20 +1,21 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NSubstitute;
 using SportMatch.API.Controllers;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
 using SportMatch.API.Results;
-using SportMatch.API.Tests.Fakes;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Tests.Unit.Controllers;
 
-// unit tests: GameMembershipController gets a fake service, so only the controller is tested
+// unit tests: GameMembershipController gets a fake service made by NSubstitute, so only the controller is tested
 public class GameMembershipControllerTests
 {
     private const int GameId = 1;
 
-    private readonly FakeGameMembershipService _service = new();
+    private readonly IGameMembershipService _service = Substitute.For<IGameMembershipService>();
 
     // makes a controller with a logged-in user, so User.Identity.Name works
     private GameMembershipController CreateController(string username)
@@ -36,8 +37,8 @@ public class GameMembershipControllerTests
     public async Task Join_ServiceReturnsSuccess_ReturnsOkWithGame()
     {
         // arrange
-        _service.Result = MembershipResult.Success;
-        _service.Game = new Game { Id = GameId };
+        _service.JoinAsync(GameId, "jonas").Returns(MembershipResult.Success);
+        _service.GetGameAsync(GameId).Returns(new Game { Id = GameId });
         var controller = CreateController("jonas");
 
         // act
@@ -58,15 +59,14 @@ public class GameMembershipControllerTests
         await controller.Join(GameId);
 
         // assert
-        Assert.Equal("jonas", _service.LastUsername);
-        Assert.Equal(GameId, _service.LastGameId);
+        await _service.Received(1).JoinAsync(GameId, "jonas");
     }
 
     [Fact]
     public async Task Join_ServiceReturnsGameNotFound_ReturnsNotFoundWithMessage()
     {
         // arrange
-        _service.Result = MembershipResult.GameNotFound;
+        _service.JoinAsync(GameId, "jonas").Returns(MembershipResult.GameNotFound);
         var controller = CreateController("jonas");
 
         // act
@@ -81,7 +81,7 @@ public class GameMembershipControllerTests
     public async Task Join_ServiceReturnsGameFull_ReturnsBadRequestWithMessage()
     {
         // arrange
-        _service.Result = MembershipResult.GameFull;
+        _service.JoinAsync(GameId, "jonas").Returns(MembershipResult.GameFull);
         var controller = CreateController("jonas");
 
         // act
@@ -98,8 +98,8 @@ public class GameMembershipControllerTests
     public async Task Leave_ServiceReturnsSuccess_ReturnsOkWithGame()
     {
         // arrange
-        _service.Result = MembershipResult.Success;
-        _service.Game = new Game { Id = GameId };
+        _service.LeaveAsync(GameId, "jonas").Returns(MembershipResult.Success);
+        _service.GetGameAsync(GameId).Returns(new Game { Id = GameId });
         var controller = CreateController("jonas");
 
         // act
@@ -120,15 +120,14 @@ public class GameMembershipControllerTests
         await controller.Leave(GameId);
 
         // assert
-        Assert.Equal("jonas", _service.LastUsername);
-        Assert.Equal(GameId, _service.LastGameId);
+        await _service.Received(1).LeaveAsync(GameId, "jonas");
     }
 
     [Fact]
     public async Task Leave_ServiceReturnsGameNotFound_ReturnsNotFoundWithMessage()
     {
         // arrange
-        _service.Result = MembershipResult.GameNotFound;
+        _service.LeaveAsync(GameId, "jonas").Returns(MembershipResult.GameNotFound);
         var controller = CreateController("jonas");
 
         // act
@@ -143,7 +142,7 @@ public class GameMembershipControllerTests
     public async Task Leave_ServiceReturnsHostCannotLeave_ReturnsBadRequestWithMessage()
     {
         // arrange
-        _service.Result = MembershipResult.HostCannotLeave;
+        _service.LeaveAsync(GameId, "host").Returns(MembershipResult.HostCannotLeave);
         var controller = CreateController("host");
 
         // act
@@ -164,7 +163,7 @@ public class GameMembershipControllerTests
         spots.Joined = 3;
         spots.Max = 10;
         spots.Free = 7;
-        _service.Spots = spots;
+        _service.GetSpotsAsync(GameId).Returns(spots);
         var controller = CreateController("jonas");
 
         // act
@@ -173,14 +172,13 @@ public class GameMembershipControllerTests
         // assert
         var ok = Assert.IsType<OkObjectResult>(result);
         Assert.Equal(spots, Assert.IsType<GameSpots>(ok.Value));
-        Assert.Equal(GameId, _service.LastGameId);
     }
 
     [Fact]
     public async Task GetSpots_ServiceReturnsNull_ReturnsNotFoundWithMessage()
     {
         // arrange
-        _service.Spots = null;
+        _service.GetSpotsAsync(GameId).Returns((GameSpots?)null);
         var controller = CreateController("jonas");
 
         // act

@@ -1,17 +1,21 @@
+using NSubstitute;
 using SportMatch.API.Models;
+using SportMatch.API.Repositories;
 using SportMatch.API.Services.Games;
-using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;
 
-// unit tests: GameStatisticsService gets a fake repository, so no database is used
+// unit tests: GameStatisticsService gets a fake repository made by NSubstitute, so no database is used
 public class GameStatisticsServiceTests
 {
-    private readonly FakeGameRepository _gameRepository = new();
+    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly List<Game> _games = new();
     private readonly GameStatisticsService _service;
 
     public GameStatisticsServiceTests()
     {
+        // the repository returns the list, so tests only add games to it
+        _gameRepository.GetAllAsync().Returns(_ => (IReadOnlyList<Game>)_games.ToList());
         _service = new GameStatisticsService(_gameRepository);
     }
 
@@ -23,7 +27,7 @@ public class GameStatisticsServiceTests
         for (int i = 1; i <= players; i++)
             game.JoinedUsernames.Add("player" + i);
 
-        _gameRepository.Add(game);
+        _games.Add(game);
     }
 
     [Fact]
