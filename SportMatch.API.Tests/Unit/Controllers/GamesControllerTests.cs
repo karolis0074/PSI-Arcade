@@ -1,21 +1,23 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using NSubstitute;
 using SportMatch.API.Controllers;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
+using SportMatch.API.Repositories;
 using SportMatch.API.Results;
-using SportMatch.API.Tests.Fakes;
+using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Tests.Unit.Controllers;
 
-// Unit tests: GamesController gets a FAKE repository and a FAKE IGameManagerService,
+// Unit tests: GamesController gets a fake repository and a fake IGameManagerService made by NSubstitute,
 // and every result is checked through the HTTP responses the controller returns.
 // The business rules themselves (time, field, capacity) are tested in GameManagerServiceTests.
 public class GamesControllerTests
 {
-    private readonly FakeGameRepository _gameRepository = new();
-    private readonly FakeGameManagerService _service = new();
+    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IGameManagerService _service = Substitute.For<IGameManagerService>();
 
     // makes a controller with a logged-in user, so User.Identity.Name works
     private GamesController CreateController(string username)
@@ -31,44 +33,41 @@ public class GamesControllerTests
         };
     }
 
-    // fixed date: the fake service does not check time, so the test never depends on the clock
     private static CreateGameRequest ValidRequest() => new(1, new DateTime(2026, 1, 2, 12, 0, 0, DateTimeKind.Utc), 4);
-
-    // puts a game straight into the fake repository
-    private Game AddGame(string host) => _gameRepository.Add(new Game { CreatedByUsername = host });
 
     // ---------- GET ----------
 
     [Fact]
     public async Task GetAll_TwoGamesExist_ReturnsOkWithBothGames()
     {
-        AddGame(host: "host");
-        AddGame(host: "host");
+        IReadOnlyList<Game> games = new List<Game> { new() { Id = 1 }, new() { Id = 2 } };
+        _gameRepository.GetAllAsync().Returns(games);
         var controller = CreateController("jonas");
 
         var result = await controller.GetAll();
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        var games = Assert.IsAssignableFrom<IReadOnlyList<Game>>(ok.Value);
-        Assert.Equal(2, games.Count);
+        var returned = Assert.IsAssignableFrom<IReadOnlyList<Game>>(ok.Value);
+        Assert.Equal(2, returned.Count);
     }
 
     [Fact]
     public async Task GetById_GameExists_ReturnsOkWithGame()
     {
-        var game = AddGame(host: "host");
+        _gameRepository.GetByIdAsync(5).Returns(new Game { Id = 5, CreatedByUsername = "host" });
         var controller = CreateController("jonas");
 
-        var result = await controller.GetById(game.Id);
+        var result = await controller.GetById(5);
 
         var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.Equal(game.Id, Assert.IsType<Game>(ok.Value).Id);
+        Assert.Equal(5, Assert.IsType<Game>(ok.Value).Id);
     }
 
     [Fact]
     public async Task GetById_GameDoesNotExist_ReturnsNotFound()
     {
         const int missingId = 999;
+        _gameRepository.GetByIdAsync(missingId).Returns((Game?)null);
         var controller = CreateController("jonas");
 
         var result = await controller.GetById(missingId);
@@ -81,26 +80,28 @@ public class GamesControllerTests
     [Fact]
     public async Task Create_ValidRequest_ReturnsCreatedGameHostedByLoggedInUser()
     {
-        var controller = CreateController("petras");
         var request = ValidRequest();
+        var game = new Game { Id = 7, CreatedByUsername = "petras", FootballFieldId = request.FootballFieldId };
+        _service.CreateAsync("petras", request).Returns(new CreateGameResult(game, null));
+        var controller = CreateController("petras");
 
         var result = await controller.Create(request);
 
         var created = Assert.IsType<CreatedAtActionResult>(result);
-        var game = Assert.IsType<Game>(created.Value);
         Assert.Equal(nameof(GamesController.GetById), created.ActionName);
-        Assert.Equal(game.Id, created.RouteValues!["id"]);
-        Assert.Equal("petras", game.CreatedByUsername);
-        Assert.Equal(request.FootballFieldId, game.FootballFieldId);
+        Assert.Equal(7, created.RouteValues!["id"]);
+        Assert.Same(game, created.Value);
     }
 
     [Fact]
     public async Task Create_ServiceReturnsError_ReturnsBadRequestWithMessage()
     {
-        _service.CreateError = "MaxPlayers cannot exceed the field capacity (22)";
+        var request = ValidRequest();
+        _service.CreateAsync("petras", request)
+            .Returns(new CreateGameResult(null, "MaxPlayers cannot exceed the field capacity (22)"));
         var controller = CreateController("petras");
 
-        var result = await controller.Create(ValidRequest());
+        var result = await controller.Create(request);
 
         var badRequest = Assert.IsType<BadRequestObjectResult>(result);
         Assert.Equal("MaxPlayers cannot exceed the field capacity (22)", badRequest.Value);
@@ -111,7 +112,7 @@ public class GamesControllerTests
     [Fact]
     public async Task Delete_ServiceReturnsSuccess_ReturnsNoContent()
     {
-        _service.DeleteResult = DeleteGameResult.Success;
+        _service.DeleteAsync(1, "petras").Returns(DeleteGameResult.Success);
         var controller = CreateController("petras");
 
         var result = await controller.Delete(1);
@@ -122,7 +123,7 @@ public class GamesControllerTests
     [Fact]
     public async Task Delete_ServiceReturnsNotHost_ReturnsForbid()
     {
-        _service.DeleteResult = DeleteGameResult.NotHost;
+        _service.DeleteAsync(1, "jonas").Returns(DeleteGameResult.NotHost);
         var controller = CreateController("jonas");
 
         var result = await controller.Delete(1);
@@ -133,7 +134,7 @@ public class GamesControllerTests
     [Fact]
     public async Task Delete_ServiceReturnsNotFound_ReturnsNotFound()
     {
-        _service.DeleteResult = DeleteGameResult.NotFound;
+        _service.DeleteAsync(1, "petras").Returns(DeleteGameResult.NotFound);
         var controller = CreateController("petras");
 
         var result = await controller.Delete(1);

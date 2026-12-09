@@ -1,10 +1,12 @@
+using NSubstitute;
+using SportMatch.API.Common;
 using SportMatch.API.Models;
+using SportMatch.API.Repositories;
 using SportMatch.API.Services.Games;
-using SportMatch.API.Tests.Fakes;
 
 namespace SportMatch.API.Tests.Unit.Services;
 
-// Unit tests: GameRecommendationService gets FAKE repositories and a FAKE clock,
+// Unit tests: GameRecommendationService gets fake repositories and a fake clock made by NSubstitute,
 // so every game, field and "now" is set up by the test itself.
 public class GameRecommendationServiceTests
 {
@@ -18,35 +20,45 @@ public class GameRecommendationServiceTests
     private const string NearAddress = "54.69, 25.28";
     private const string FarAddress = "54.90, 23.89";
 
-    private readonly FakeGameRepository _gameRepository = new();
-    private readonly FakeSportFieldRepository _fieldRepository = new();
-    private readonly FakeClock _clock = new();
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly ISportFieldRepository _fieldRepository = Substitute.For<ISportFieldRepository>();
+    private readonly IClock _clock = Substitute.For<IClock>();
+    private readonly List<Game> _games = new();
+    private readonly List<SportField> _fields = new();
     private readonly GameRecommendationService _service;
 
     public GameRecommendationServiceTests()
     {
+        _clock.UtcNow.Returns(Now);
+        // the repositories return the lists, so tests only add games and fields to them
+        _gameRepository.GetAllAsync().Returns(_ => (IReadOnlyList<Game>)_games.ToList());
+        _fieldRepository.GetAllAsync().Returns(_ => (IReadOnlyList<SportField>)_fields.ToList());
         _service = new GameRecommendationService(_gameRepository, _fieldRepository, _clock);
     }
 
     private void AddField(int id, string address = NearAddress, string gameType = "Football")
     {
-        _fieldRepository.Add(new SportField { Id = id, Name = $"Field {id}", Address = address, GameType = gameType, Capacity = 10 });
+        _fields.Add(new SportField { Id = id, Name = $"Field {id}", Address = address, GameType = gameType, Capacity = 10 });
     }
 
-    // puts a game straight into the fake repository, the host is always in the game
+    // adds a game to the games the fake repository returns, the host is always in the game
     private Game AddGame(int fieldId, double hoursFromNow = 24, int maxPlayers = 10, string[]? players = null)
     {
         var game = new Game
         {
+            Id = _games.Count + 1,
             FootballFieldId = fieldId,
             CreatedByUsername = "host",
-            StartTime = _clock.UtcNow.AddHours(hoursFromNow),
+            StartTime = Now.AddHours(hoursFromNow),
             MaxPlayers = maxPlayers
         };
         game.JoinedUsernames.Add("host");
         game.JoinedUsernames.AddRange(players ?? Array.Empty<string>());
 
-        return _gameRepository.Add(game);
+        _games.Add(game);
+        return game;
     }
 
     // ---------- which games are recommended ----------
