@@ -52,7 +52,7 @@ public class AccountServiceTests
     [InlineData("")]
     [InlineData("   ")]
     [InlineData("ab")]                        // too short
-    [InlineData("this_username_is_too_long")] // 25 characters
+    [InlineData("twenty_one_characters")]     // 21 characters, one over the limit
     [InlineData("john doe")]                  // space
     [InlineData("john-doe")]                  // dash
     public async Task Register_InvalidUsername_ThrowsAndStoresNothing(string username)
