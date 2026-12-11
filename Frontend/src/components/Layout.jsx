@@ -1,11 +1,10 @@
 import { useAuth } from '../auth.jsx';
 import { initials } from '../format.js';
-import { IconCalendar, IconPerson, IconPin, IconPlus } from './Icons.jsx';
+import { IconCalendar, IconPerson, IconPin } from './Icons.jsx';
 
 const TABS = [
   { key: 'games', href: '#/games', label: 'Žaidimai', icon: IconCalendar },
   { key: 'fields', href: '#/fields', label: 'Aikštelės', icon: IconPin },
-  { key: 'create', href: '#/create', label: 'Naujas', icon: IconPlus },
   { key: 'profile', href: '#/profile', label: 'Profilis', icon: IconPerson },
 ];
 
@@ -17,19 +16,14 @@ export default function Layout({ active, minimal, children }) {
       <header className="header">
         <div className="header-inner">
           <a href="#/games" className="brand">
-            <span className="brand-mark" aria-hidden>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="8.5" />
-                <path d="m12 7.5 3.2 2.3-1.2 3.7h-4l-1.2-3.7Z" fill="currentColor" stroke="none" />
-              </svg>
-            </span>
-            SportsMatch
+            <img src="/favicon.svg" className="brand-mark" alt="" aria-hidden />
+            SportMatch
           </a>
           {!minimal && (
             <nav className="nav">
               {TABS.filter((t) => t.key !== 'profile').map((t) => (
                 <a key={t.key} href={t.href} className={active === t.key ? 'active' : ''}>
-                  {t.key === 'create' ? 'Naujas žaidimas' : t.label}
+                  {t.label}
                 </a>
               ))}
             </nav>

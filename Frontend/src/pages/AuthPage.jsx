@@ -58,7 +58,7 @@ export default function AuthPage({ mode: initialMode = 'login', next }) {
       <div className="auth-card">
         <h1 className="title">{mode === 'login' ? 'Prisijungti' : 'Sukurti paskyrą'}</h1>
         <p className="subtitle">
-          {mode === 'login' ? 'Sveiki sugrįžę į SportsMatch.' : 'Organizuokite žaidimus ir prisijunkite prie kitų.'}
+          {mode === 'login' ? 'Sveiki sugrįžę į SportMatch.' : 'Organizuokite žaidimus ir prisijunkite prie kitų.'}
         </p>
 
         <Segmented

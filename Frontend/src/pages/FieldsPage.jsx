@@ -62,7 +62,9 @@ export default function FieldsPage() {
   return (
     <div className="page">
       <h1 className="large-title">Aikštelės</h1>
-      <p className="subtitle">{all.fields.length} aikštelės{cities.length === 1 ? ` · ${cities[0]}` : ''}</p>
+      <p className="subtitle">
+        Pasirinkite aikštelę ir sukurkite žaidimą · {all.fields.length} aikštelės{cities.length === 1 ? `, ${cities[0]}` : ''}
+      </p>
 
       <ErrorNote error={all.error} />
 
@@ -161,7 +163,7 @@ function FieldCard({ field }) {
       </p>
       <div className="field-card-actions">
         <a className="btn btn-primary btn-sm" href={`#/create?field=${field.id}`}>
-          Kurti žaidimą
+          Sukurti žaidimą
         </a>
         {map && (
           <a className="btn btn-secondary btn-sm" href={map} target="_blank" rel="noreferrer">

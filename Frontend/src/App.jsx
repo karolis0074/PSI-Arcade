@@ -31,6 +31,7 @@ export default function App() {
       break;
     case 'create':
       page = <CreateGamePage fieldId={query.field ? Number(query.field) : undefined} />;
+      active = 'fields';
       break;
     case 'fields':
       page = <FieldsPage />;
