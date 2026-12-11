@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using SportMatch.API.Controllers;
+using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
@@ -18,13 +19,14 @@ public class GamesControllerTests
 {
     private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
     private readonly IGameManagerService _service = Substitute.For<IGameManagerService>();
+    private readonly IGameLifecycleService _lifecycleService = Substitute.For<IGameLifecycleService>();
 
     // makes a controller with a logged-in user, so User.Identity.Name works
     private GamesController CreateController(string username)
     {
         var identity = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }, "TestAuth");
 
-        return new GamesController(_gameRepository, _service)
+        return new GamesController(_gameRepository, _service, _lifecycleService)
         {
             ControllerContext = new ControllerContext
             {
@@ -140,5 +142,55 @@ public class GamesControllerTests
         var result = await controller.Delete(1);
 
         Assert.IsType<NotFoundResult>(result);
+    }
+
+    // ---------- END ----------
+
+    [Fact]
+    public async Task End_ServiceReturnsSuccess_ReturnsOkWithGame()
+    {
+        _lifecycleService.EndAsync(1, "petras").Returns(GameLifecycleResult.Success);
+        _gameRepository.GetByIdAsync(1).Returns(new Game { Id = 1, Status = GameStatus.Completed });
+        var controller = CreateController("petras");
+
+        var result = await controller.End(1);
+
+        var ok = Assert.IsType<OkObjectResult>(result);
+        Assert.Equal(GameStatus.Completed, Assert.IsType<Game>(ok.Value).Status);
+    }
+
+    [Fact]
+    public async Task End_ServiceReturnsNotHost_ReturnsForbid()
+    {
+        _lifecycleService.EndAsync(1, "jonas").Returns(GameLifecycleResult.NotHost);
+        var controller = CreateController("jonas");
+
+        var result = await controller.End(1);
+
+        Assert.IsType<ForbidResult>(result);
+    }
+
+    [Fact]
+    public async Task End_ServiceReturnsGameNotFound_ReturnsNotFoundWithMessage()
+    {
+        _lifecycleService.EndAsync(1, "petras").Returns(GameLifecycleResult.GameNotFound);
+        var controller = CreateController("petras");
+
+        var result = await controller.End(1);
+
+        var notFound = Assert.IsType<NotFoundObjectResult>(result);
+        Assert.Equal("Game not found", notFound.Value);
+    }
+
+    [Fact]
+    public async Task End_ServiceReturnsNotInProgress_ReturnsBadRequestWithMessage()
+    {
+        _lifecycleService.EndAsync(1, "petras").Returns(GameLifecycleResult.NotInProgress);
+        var controller = CreateController("petras");
+
+        var result = await controller.End(1);
+
+        var badRequest = Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Equal("Game is not in progress", badRequest.Value);
     }
 }

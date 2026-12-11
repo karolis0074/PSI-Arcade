@@ -102,3 +102,23 @@ DELETE {{SportMatch_HostAddress}}/games/{{create.response.body.$.id}}
 ### TEST: delete non-existent game (expect 404)
 DELETE {{SportMatch_HostAddress}}/games/999999
 Authorization: Bearer {{login.response.body.$.token}}
+
+### Create a game that starts in 1 minute, to end it
+# @name createSoon
+POST {{SportMatch_HostAddress}}/games
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{ "footballFieldId": 1, "startTime": "{{$datetime iso8601 1 m}}", "maxPlayers": 10 }
+
+### TEST: end before the start (expect 400, "Game is not in progress")
+POST {{SportMatch_HostAddress}}/games/{{createSoon.response.body.$.id}}/end
+Authorization: Bearer {{login.response.body.$.token}}
+
+### TEST: end as NOT the host (expect 403)
+POST {{SportMatch_HostAddress}}/games/{{createSoon.response.body.$.id}}/end
+Authorization: Bearer {{loginOther.response.body.$.token}}
+
+### End the game as the host, after the start time (expect 200, status 5 = Completed)
+POST {{SportMatch_HostAddress}}/games/{{createSoon.response.body.$.id}}/end
+Authorization: Bearer {{login.response.body.$.token}}
