@@ -4,6 +4,7 @@ using SportMatch.API.Data;
 using SportMatch.API.Models;
 using SportMatch.API.Options;
 using SportMatch.API.Repositories;
+using SportMatch.API.Results;
 
 namespace SportMatch.API.Services.Games;
 
@@ -56,5 +57,25 @@ public class GameLifecycleService : IGameLifecycleService
         }
 
         return changed;
+    }
+
+    public async Task<GameLifecycleResult> EndAsync(int gameId, string username)
+    {
+        var game = await _gameRepository.GetByIdAsync(gameId);
+
+        if (game is null)
+            return GameLifecycleResult.GameNotFound;
+
+        if (!game.CreatedByUsername.Equals(username, StringComparison.OrdinalIgnoreCase))
+            return GameLifecycleResult.NotHost;
+
+        // not the stored status: the worker runs once a minute, so a game that just started may still be stored as Open
+        if (ResolveStatus(game, _clock.UtcNow) != GameStatus.InProgress)
+            return GameLifecycleResult.NotInProgress;
+
+        game.Status = GameStatus.Completed;
+        await _gameRepository.UpdateAsync(game);
+
+        return GameLifecycleResult.Success;
     }
 }

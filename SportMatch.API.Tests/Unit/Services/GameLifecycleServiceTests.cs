@@ -4,6 +4,7 @@ using SportMatch.API.Data;
 using SportMatch.API.Models;
 using SportMatch.API.Options;
 using SportMatch.API.Repositories;
+using SportMatch.API.Results;
 using SportMatch.API.Services.Games;
 
 namespace SportMatch.API.Tests.Unit.Services;
@@ -163,5 +164,102 @@ public class GameLifecycleServiceTests
         // assert
         Assert.Equal(0, changed);
         await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
+    }
+
+    // end
+
+    // makes a game and lets the repository find it by id
+    private Game AddGame(DateTime startTime, GameStatus status)
+    {
+        var game = MakeGame(startTime, status);
+        _gameRepository.GetByIdAsync(game.Id).Returns(game);
+        return game;
+    }
+
+    [Fact]
+    public async Task End_GameDoesNotExist_ReturnsGameNotFound()
+    {
+        // arrange
+        _gameRepository.GetByIdAsync(999).Returns((Game?)null);
+
+        // act
+        var result = await _service.EndAsync(999, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.GameNotFound, result);
+    }
+
+    [Fact]
+    public async Task End_UserIsNotHost_ReturnsNotHost()
+    {
+        // arrange
+        var game = AddGame(Now.AddMinutes(-10), GameStatus.InProgress);
+
+        // act
+        var result = await _service.EndAsync(game.Id, "jonas");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.NotHost, result);
+        Assert.Equal(GameStatus.InProgress, game.Status);
+        await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
+    }
+
+    [Fact]
+    public async Task End_GameNotStarted_ReturnsNotInProgress()
+    {
+        // arrange
+        var game = AddGame(Now.AddHours(1), GameStatus.Open);
+
+        // act
+        var result = await _service.EndAsync(game.Id, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.NotInProgress, result);
+        Assert.Equal(GameStatus.Open, game.Status);
+        await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
+    }
+
+    [Fact]
+    public async Task End_GameAlreadyCompleted_ReturnsNotInProgress()
+    {
+        // arrange
+        var game = AddGame(Now.AddMinutes(-10), GameStatus.Completed);
+
+        // act
+        var result = await _service.EndAsync(game.Id, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.NotInProgress, result);
+        await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
+    }
+
+    [Fact]
+    public async Task End_GameInProgress_CompletesAndSaves()
+    {
+        // arrange
+        var game = AddGame(Now.AddMinutes(-10), GameStatus.InProgress);
+
+        // act: usernames are case-insensitive, so this is still the host
+        var result = await _service.EndAsync(game.Id, "HOST");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.Success, result);
+        Assert.Equal(GameStatus.Completed, game.Status);
+        await _gameRepository.Received(1).UpdateAsync(game);
+    }
+
+    [Fact]
+    public async Task End_StartedButStillStoredAsOpen_CompletesAndSaves()
+    {
+        // arrange: the worker hasn't run since the start time passed
+        var game = AddGame(Now.AddSeconds(-20), GameStatus.Open);
+
+        // act
+        var result = await _service.EndAsync(game.Id, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.Success, result);
+        Assert.Equal(GameStatus.Completed, game.Status);
+        await _gameRepository.Received(1).UpdateAsync(game);
     }
 }
