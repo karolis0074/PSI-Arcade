@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 -1 104 67">
+  <defs>
+    <linearGradient id="sm-ball" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a84ff"/>
+      <stop offset="1" stop-color="#34c759"/>
+    </linearGradient>
+  </defs>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="9">
+    <path stroke="#0a84ff" d="M44 22C40 15 34 12 27 12C18 12 12 17 12 24C12 31 18 34 28 36C38 38 44 41 44 49C44 56 37 61 27 61C19 61 13 57 10 51"/>
+    <path stroke="#0a84ff" d="M58 61V16L79 43"/>
+    <path stroke="#34c759" d="M79 43L100 16V61"/>
+  </g>
+  <circle cx="79" cy="10" r="7" fill="url(#sm-ball)"/>
+</svg>

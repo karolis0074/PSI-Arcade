@@ -4,13 +4,13 @@ import { useToast } from './components/Toast.jsx';
 import { navigate } from './router.js';
 
 const AuthContext = createContext(null);
-const KEY = 'sportsmatch.user';
-const OLD_KEY = 'pavadinimas.user';
+const KEY = 'sportmatch.user';
+const OLD_KEYS = ['sportsmatch.user', 'pavadinimas.user'];
 const HEARTBEAT_MS = 60000;
 
 function load() {                         //atkuria useri po refresho
   try {
-    const stored = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY)) ?? null;
+    const stored = JSON.parse([KEY, ...OLD_KEYS].map((k) => localStorage.getItem(k)).find(Boolean) ?? 'null');
     if (!stored?.token || isTokenExpired(stored.token)) return null;
     const username = usernameFromToken(stored.token) ?? stored.username;
     if (!username) return null;
@@ -23,7 +23,7 @@ function load() {                         //atkuria useri po refresho
 
 function persist(user) {                 // iraso i localStoraga
   try {
-    localStorage.removeItem(OLD_KEY);
+    OLD_KEYS.forEach((k) => localStorage.removeItem(k));
     if (user) localStorage.setItem(KEY, JSON.stringify(user));
     else localStorage.removeItem(KEY);
   } catch {

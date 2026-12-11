@@ -1,6 +1,6 @@
-# SportsMatch – Frontend
+# SportMatch – Frontend
 
-React (Vite) frontend'as „Football Game Organizer“ projektui. Minimalus, Apple dizaino principais paremtas stilius, be skaidrių fonų, su šviesiu ir tamsiu režimu.
+React (Vite) frontend'as „SportMatch“ projektui. Minimalus, Apple dizaino principais paremtas stilius, be skaidrių fonų, su šviesiu ir tamsiu režimu.
 
 ## Paleidimas
 
