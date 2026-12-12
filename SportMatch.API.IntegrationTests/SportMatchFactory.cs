@@ -10,6 +10,9 @@ public class SportMatchFactory : WebApplicationFactory<Program>
     // a separate database file for every factory, so tests never share data
     private readonly string _databasePath = Path.Combine(Path.GetTempPath(), $"sportmatch-test-{Guid.NewGuid()}.db");
 
+    // lets a test remove the database file to simulate a database outage
+    public string DatabasePath => _databasePath;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_databasePath}");

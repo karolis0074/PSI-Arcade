@@ -26,6 +26,7 @@ project.fragment.lock.json
 artifacts/
 
 # Local secrets / environment
+alertmanager/smtp_password
 appsettings.*.local.json
 *.env
 .env

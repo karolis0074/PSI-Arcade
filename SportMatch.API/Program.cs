@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using SportMatch.API.Common;
 using SportMatch.API.Data;
@@ -78,9 +79,19 @@ builder.Services.AddSingleton<IActiveUserTracker, ActiveUserTracker>();
 // monitoring: custom metrics + OpenTelemetry exported for Prometheus
 builder.Services.AddSingleton<IInstrumentationSource, InstrumentationSource>();
 
-// health: /health answers 200 when the API and its database work, 503 when not
+// health: /health/live = the API is up, /health/ready = the API can reach its database
 builder.Services.AddHealthChecks()
-    .AddCheck<DatabaseHealthCheck>("database");
+    .AddCheck<DatabaseHealthCheck>(DatabaseHealthCheck.Name, tags: new[] { "ready" });
+
+// run the health checks every 10 s in the background, for the sportmatch.database.up metric
+builder.Services.Configure<HealthCheckPublisherOptions>(options =>
+{
+    options.Delay = TimeSpan.FromSeconds(2);
+    options.Period = TimeSpan.FromSeconds(10);
+});
+builder.Services.AddSingleton<DatabaseStatusPublisher>();
+builder.Services.AddSingleton<IDatabaseStatus>(services => services.GetRequiredService<DatabaseStatusPublisher>());
+builder.Services.AddSingleton<IHealthCheckPublisher>(services => services.GetRequiredService<DatabaseStatusPublisher>());
 
 builder.Services
     .AddOpenTelemetry()
@@ -138,8 +149,15 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapPrometheusScrapingEndpoint();   // exposes /metrics
-app.MapHealthChecks("/health", new HealthCheckOptions
+// no checks on purpose: a database outage does not mean the API is down
+app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
+    Predicate = _ => false,
+    ResponseWriter = HealthCheckResponseWriter.WriteAsync
+});
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
     ResponseWriter = HealthCheckResponseWriter.WriteAsync
 });
 

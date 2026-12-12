@@ -3,9 +3,11 @@ using SportMatch.API.Data;
 
 namespace SportMatch.API.Monitoring;
 
-// the API is only healthy if it can reach its database; used by the /health endpoint
+// can the API reach its database? Used by /health/ready and the sportmatch.database.up metric
 public class DatabaseHealthCheck : IHealthCheck
 {
+    public const string Name = "database";
+
     private readonly AppDbContext _db;
     private readonly ILogger<DatabaseHealthCheck> _logger;
 

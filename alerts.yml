@@ -1,0 +1,37 @@
+# alert rules, see http://localhost:9090/alerts; firing alerts are emailed by Alertmanager
+groups:
+  - name: sportmatch-api
+    rules:
+      # the API process is stopped, crashed or hung
+      - alert: ApiDown
+        expr: up{job="sportmatch-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "SportMatch API is down"
+          description: "Prometheus has not been able to scrape /metrics for 30 seconds."
+
+      # the API is up, but cannot reach its database
+      - alert: DatabaseDown
+        expr: sportmatch_database_up{job="sportmatch-api"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "SportMatch API cannot reach its database"
+          description: "The API is still up, but the database health check has been failing for 30 seconds."
+
+      # what users notice, whatever the cause
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_request_duration_seconds_count{job="sportmatch-api",http_route!="/metrics",http_response_status_code=~"5.."}[1m]))
+            /
+          sum(rate(http_server_request_duration_seconds_count{job="sportmatch-api",http_route!="/metrics"}[1m]))
+            > 0.05
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of the requests fail"
+          description: "The share of 5xx responses has been above 5% for 1 minute."
