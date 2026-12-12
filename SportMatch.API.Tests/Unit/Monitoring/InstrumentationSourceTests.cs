@@ -8,6 +8,7 @@ namespace SportMatch.API.Tests.Unit.Monitoring;
 public class InstrumentationSourceTests : IDisposable
 {
     private readonly IActiveUserTracker _tracker = Substitute.For<IActiveUserTracker>();
+    private readonly IDatabaseStatus _databaseStatus = Substitute.For<IDatabaseStatus>();
     private readonly InstrumentationSource _source;
     private readonly MeterListener _listener = new();
 
@@ -17,7 +18,7 @@ public class InstrumentationSourceTests : IDisposable
     public InstrumentationSourceTests()
     {
         _tracker.GetActiveUserCount().Returns(3);
-        _source = new InstrumentationSource(_tracker);
+        _source = new InstrumentationSource(_tracker, _databaseStatus);
 
         _listener.InstrumentPublished = (instrument, listener) =>
         {
@@ -82,5 +83,33 @@ public class InstrumentationSourceTests : IDisposable
 
         // assert
         Assert.Equal(new long[] { 3 }, _measurements["sportmatch.active_users"]);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void DatabaseUpGauge_PublishesLastHealthCheckResult(bool isUp, long expected)
+    {
+        // arrange
+        _databaseStatus.IsDatabaseUp.Returns(isUp);
+
+        // act
+        _listener.RecordObservableInstruments();
+
+        // assert
+        Assert.Equal(new[] { expected }, _measurements["sportmatch.database.up"]);
+    }
+
+    [Fact]
+    public void DatabaseUpGauge_NoHealthCheckYet_PublishesNothing()
+    {
+        // arrange
+        _databaseStatus.IsDatabaseUp.Returns((bool?)null);
+
+        // act
+        _listener.RecordObservableInstruments();
+
+        // assert
+        Assert.DoesNotContain("sportmatch.database.up", _measurements.Keys);
     }
 }
