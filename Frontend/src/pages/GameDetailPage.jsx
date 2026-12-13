@@ -6,7 +6,6 @@ import {
   fmtLong,
   fmtTime,
   gameTypeLabel,
-  initials,
   isCoordinates,
   mapUrl,
   parseDate,
@@ -14,6 +13,8 @@ import {
   surfaceLabel,
 } from '../format.js';
 import { useFields } from '../useFields.js';
+import { Avatar, useAvatars } from '../components/Avatar.jsx';
+import GameChat from '../components/GameChat.jsx';
 import { Button, Capacity, EmptyState, ErrorNote, Group, Row, Spinner, StatusPill } from '../components/ui.jsx';
 import { IconChevronLeft, IconClock } from '../components/Icons.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -23,6 +24,7 @@ export default function GameDetailPage({ id }) {
   const { user } = useAuth();
   const { byId } = useFields();
   const toast = useToast();
+  const { refresh: refreshAvatars } = useAvatars();
   const [game, setGame] = useState(null);
   const [error, setError] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -43,6 +45,11 @@ export default function GameDetailPage({ id }) {
   useEffect(() => {
     load();
   }, [load]);
+
+  // kad matytusi naujai prisijungusiu zaideju nuotraukos
+  useEffect(() => {
+    refreshAvatars();
+  }, [refreshAvatars]);
 
   async function handleDelete() {
     setDeleting(true);
@@ -188,7 +195,7 @@ export default function GameDetailPage({ id }) {
         ) : (
           players.map((u) => (
             <div className="row" key={u}>
-              <span className="avatar avatar-sm">{initials(u)}</span>
+              <Avatar username={u} />
               <span className="row-label">{u}</span>
               {sameUser(u, host) && <span className="row-value">Šeimininkas</span>}
               {user && sameUser(u, user.username) && !sameUser(u, host) && <span className="row-value">Jūs</span>}
@@ -233,6 +240,9 @@ export default function GameDetailPage({ id }) {
           )}
         </div>
       )}
+
+      {/* pokalbi mato tik zaidimo dalyviai (backend tai irgi tikrina) */}
+      {joined && <GameChat key={game.id} gameId={game.id} onAccessLost={load} />}
     </div>
   );
 }

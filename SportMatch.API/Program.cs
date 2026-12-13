@@ -61,6 +61,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<ISportFieldRepository, SportFieldRepository>();
 builder.Services.AddScoped<IGameRepository, GameRepository>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
+builder.Services.AddScoped<IGameMessageRepository, GameMessageRepository>();
 
 // services
 builder.Services.AddScoped<IGameMembershipService, GameMembershipService>();
@@ -69,6 +70,8 @@ builder.Services.AddScoped<IGameStatisticsService, GameStatisticsService>();
 builder.Services.AddScoped<IGameRecommendationService, GameRecommendationService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IAvatarService, AvatarService>();
+builder.Services.AddScoped<IGameChatService, GameChatService>();
 builder.Services.AddSingleton<ICryptService, CryptService>();
 builder.Services.AddSingleton<IClock, SystemClock>();
 

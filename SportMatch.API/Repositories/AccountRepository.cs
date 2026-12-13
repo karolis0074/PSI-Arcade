@@ -1,6 +1,7 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using SportMatch.API.Data;
+using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
 using SportMatch.API.Results;
 
@@ -37,5 +38,18 @@ public class AccountRepository : Repository<Account>, IAccountRepository
         }
 
         return RegisterResult.Success;
+    }
+
+    public async Task<IReadOnlyList<AvatarInfo>> GetAvatarInfosAsync()
+    {
+        // only two small columns are read, the photo bytes stay in the database
+        var rows = await _dbContext.Set<Account>()
+            .Where(a => a.AvatarUpdatedAt != null)
+            .Select(a => new { a.Username, a.AvatarUpdatedAt })
+            .ToListAsync();
+
+        return rows
+            .Select(r => new AvatarInfo(r.Username, AvatarInfo.VersionOf(r.AvatarUpdatedAt!.Value)))
+            .ToList();
     }
 }

@@ -23,6 +23,15 @@ namespace SportMatch.API.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("AvatarContentType")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("AvatarData")
+                        .HasColumnType("BLOB");
+
+                    b.Property<DateTime?>("AvatarUpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("PasswordHash")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -71,6 +80,34 @@ namespace SportMatch.API.Migrations
                     b.HasIndex("FootballFieldId");
 
                     b.ToTable("Games");
+                });
+
+            modelBuilder.Entity("SportMatch.API.Models.GameMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GameId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Username")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GameId");
+
+                    b.ToTable("GameMessages");
                 });
 
             modelBuilder.Entity("SportMatch.API.Models.SportField", b =>
@@ -135,6 +172,15 @@ namespace SportMatch.API.Migrations
                         .IsRequired();
 
                     b.Navigation("FootballField");
+                });
+
+            modelBuilder.Entity("SportMatch.API.Models.GameMessage", b =>
+                {
+                    b.HasOne("SportMatch.API.Models.Game", null)
+                        .WithMany()
+                        .HasForeignKey("GameId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

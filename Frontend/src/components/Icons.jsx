@@ -74,3 +74,28 @@ export const IconCheck = (p) => (
     <path d="m5 12.5 4.5 4.5L19 7.5" />
   </svg>
 );
+
+export const IconCamera = (p) => (
+  <svg {...base} {...p}>
+    <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z" />
+    <circle cx="12" cy="12.8" r="3.6" />
+  </svg>
+);
+
+export const IconChat = (p) => (
+  <svg {...base} {...p}>
+    <path d="M20 11.5c0 4-3.6 7-8 7-1.1 0-2.2-.2-3.1-.5L4.5 19.5l1.2-3.4C4.6 14.8 4 13.2 4 11.5c0-4 3.6-7 8-7s8 3 8 7Z" />
+  </svg>
+);
+
+export const IconSend = (p) => (
+  <svg {...base} width={18} height={18} strokeWidth={2.2} {...p}>
+    <path d="M12 19V5M5.5 11.5 12 5l6.5 6.5" />
+  </svg>
+);
+
+export const IconClose = (p) => (
+  <svg {...base} width={18} height={18} strokeWidth={2.2} {...p}>
+    <path d="M6 6l12 12M18 6 6 18" />
+  </svg>
+);
