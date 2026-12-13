@@ -53,6 +53,23 @@ public class HealthTests
     }
 
     [Fact]
+    public async Task DatabaseRecreatedEmpty_ReadyStillFails()
+    {
+        await using var factory = new SportMatchFactory();
+        var client = factory.CreateClient();
+
+        SqliteConnection.ClearAllPools();
+        File.Delete(factory.DatabasePath);
+
+        // what SQLite does when a request opens the missing database: a new, empty file without tables
+        File.Create(factory.DatabasePath).Dispose();
+
+        var ready = await client.GetAsync("/health/ready");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ready.StatusCode);
+    }
+
+    [Fact]
     public async Task Metrics_ReturnsPrometheusText()
     {
         await using var factory = new SportMatchFactory();
