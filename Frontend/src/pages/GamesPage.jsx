@@ -93,7 +93,7 @@ export default function GamesPage() {
           <h1 className="large-title">Žaidimai</h1>
           <p className="subtitle">Raskite žaidimą netoliese arba sukurkite savo.</p>
         </div>
-        <Button onClick={() => navigate('/create')} className="hide-mobile">
+        <Button onClick={() => navigate('/fields')}>
           <IconPlus width={18} height={18} strokeWidth={2.2} /> Naujas žaidimas
         </Button>
       </div>
@@ -119,7 +119,7 @@ export default function GamesPage() {
               : 'Prisijunkite prie rekomenduojamo žaidimo arba sukurkite savo.'
           }
           action={
-            <a href="#/create" className="btn btn-primary">
+            <a href="#/fields" className="btn btn-primary">
               Sukurti žaidimą
             </a>
           }

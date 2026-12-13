@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { games as gamesApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { useFields } from '../useFields.js';
-import FieldPicker from '../components/FieldPicker.jsx';
+import { fieldTypeLabel, gameTypeLabel } from '../format.js';
 import { Button, EmptyState, Spinner, Stepper, TextField } from '../components/ui.jsx';
 import { IconPerson } from '../components/Icons.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -41,8 +41,7 @@ export default function CreateGamePage({ fieldId }) {
   const fieldsState = useFields();
   const initial = useMemo(defaultDateTime, []);
 
-  const [field, setField] = useState(fieldId ?? null);
-  const [manualId, setManualId] = useState(fieldId ? String(fieldId) : '');
+  const field = fieldId ?? null;
   const [date, setDate] = useState(initial.date);
   const [time, setTime] = useState(initial.time);
   const [maxPlayers, setMaxPlayers] = useState(10);
@@ -54,6 +53,13 @@ export default function CreateGamePage({ fieldId }) {
   useEffect(() => {
     if (selectedField?.capacity) setMaxPlayers(selectedField.capacity);
   }, [selectedField]);
+
+  // aikstele renkamasi aiksteliu puslapyje, be jos cia nera ka daryti
+  useEffect(() => {
+    if (!field) navigate('/fields');
+  }, [field]);
+
+  if (!field) return null;
 
   if (!user)
     return (
@@ -78,8 +84,8 @@ export default function CreateGamePage({ fieldId }) {
     e.preventDefault();
     setError(null);
 
-    const footballFieldId = fieldsState.available ? field : Number(manualId);
-    if (!footballFieldId || footballFieldId <= 0) {
+    const footballFieldId = field;
+    if (!selectedField) {
       setError('Pasirinkite aikštelę.');
       return;
     }
@@ -115,26 +121,29 @@ export default function CreateGamePage({ fieldId }) {
   return (
     <div className="page page-narrow">
       <h1 className="large-title">Naujas žaidimas</h1>
-      <p className="subtitle">Pasirinkite aikštelę, laiką ir žaidėjų skaičių.</p>
+      <p className="subtitle">Nurodykite laiką ir žaidėjų skaičių.</p>
 
       <form className="form" onSubmit={handleSubmit}>
         <section className="form-section">
           <h3 className="group-title">Aikštelė</h3>
           {fieldsState.loading ? (
             <Spinner />
-          ) : fieldsState.available ? (
-            <FieldPicker fields={fieldsState.fields} value={field} onChange={setField} />
+          ) : selectedField ? (
+            <div className="panel panel-row">
+              <div className="selected-field">
+                <span className="eyebrow">{gameTypeLabel(selectedField.gameType)}</span>
+                <div className="selected-field-name">{selectedField.name}</div>
+                <div className="field-hint">
+                  {fieldTypeLabel(selectedField.fieldType)} · iki {selectedField.capacity} žaid.
+                </div>
+              </div>
+              <a className="btn btn-secondary btn-sm" href="#/fields">
+                Keisti
+              </a>
+            </div>
           ) : (
-            <div className="panel">
-              <TextField
-                label="Aikštelės ID"
-                type="number"
-                min={1}
-                inputMode="numeric"
-                value={manualId}
-                onChange={(e) => setManualId(e.target.value)}
-                required
-              />
+            <div className="note note-error">
+              Aikštelė nerasta. <a href="#/fields">Pasirinkti kitą</a>
             </div>
           )}
         </section>
