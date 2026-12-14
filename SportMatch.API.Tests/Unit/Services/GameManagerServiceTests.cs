@@ -5,6 +5,7 @@ using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
 using SportMatch.API.Monitoring;
+using SportMatch.API.Options;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 using SportMatch.API.Services.Games;
@@ -17,6 +18,7 @@ public class GameManagerServiceTests
 {
     private const int FieldId = 1;
     private const int FieldCapacity = 10;
+    private const int GameLengthHours = 3;
 
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
@@ -32,9 +34,14 @@ public class GameManagerServiceTests
         _clock.UtcNow.Returns(Now);
         _fieldRepository.GetByIdAsync(FieldId)
             .Returns(new SportField { Id = FieldId, Name = "Test field", Capacity = FieldCapacity });
+        // no other games by default, so the field is free
+        _gameRepository.GetUnfinishedAsync().Returns(new List<Game>());
+        var lifecycleOptions = Microsoft.Extensions.Options.Options.Create(
+            new GameLifecycleOptions { AutoCompleteAfter = TimeSpan.FromHours(GameLengthHours) });
         _service = new GameManagerService(_gameRepository, _fieldRepository, _clock,
             _instrumentation,
-            NullLogger<GameManagerService>.Instance);
+            NullLogger<GameManagerService>.Instance,
+            lifecycleOptions);
     }
 
     private static CreateGameRequest ValidRequest(int maxPlayers = 4) =>
@@ -135,6 +142,53 @@ public class GameManagerServiceTests
 
         Assert.Null(result.Error);
         Assert.NotNull(result.Game);
+        await _gameRepository.Received(1).AddAsync(result.Game!);
+    }
+
+    // hours between the existing game's start and the new game's start
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    [InlineData(-2)]
+    public async Task Create_FieldTakenByOverlappingGame_ReturnsErrorAndDoesNotSave(int hoursApart)
+    {
+        var existing = new Game { Id = 1, FootballFieldId = FieldId, StartTime = Now.AddDays(1) };
+        _gameRepository.GetUnfinishedAsync().Returns(new List<Game> { existing });
+        var request = new CreateGameRequest(FieldId, existing.StartTime.AddHours(hoursApart), 4);
+
+        var result = await _service.CreateAsync("host", request);
+
+        Assert.Null(result.Game);
+        Assert.Equal("The field is already taken at this time", result.Error);
+        await _gameRepository.DidNotReceive().AddAsync(Arg.Any<Game>());
+    }
+
+    // a game that starts right when the other one would be auto-completed doesn't overlap
+    [Theory]
+    [InlineData(GameLengthHours)]
+    [InlineData(-GameLengthHours)]
+    public async Task Create_GameRightBeforeOrAfter_SavesGame(int hoursApart)
+    {
+        var existing = new Game { Id = 1, FootballFieldId = FieldId, StartTime = Now.AddDays(1) };
+        _gameRepository.GetUnfinishedAsync().Returns(new List<Game> { existing });
+        var request = new CreateGameRequest(FieldId, existing.StartTime.AddHours(hoursApart), 4);
+
+        var result = await _service.CreateAsync("host", request);
+
+        Assert.Null(result.Error);
+        await _gameRepository.Received(1).AddAsync(result.Game!);
+    }
+
+    [Fact]
+    public async Task Create_SameTimeOnOtherField_SavesGame()
+    {
+        var existing = new Game { Id = 1, FootballFieldId = FieldId + 1, StartTime = Now.AddDays(1) };
+        _gameRepository.GetUnfinishedAsync().Returns(new List<Game> { existing });
+        var request = new CreateGameRequest(FieldId, existing.StartTime, 4);
+
+        var result = await _service.CreateAsync("host", request);
+
+        Assert.Null(result.Error);
         await _gameRepository.Received(1).AddAsync(result.Game!);
     }
 

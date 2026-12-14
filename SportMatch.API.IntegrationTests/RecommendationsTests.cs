@@ -86,10 +86,11 @@ public class RecommendationsTests
         await AuthHelper.RegisterAndLoginAsync(player, "player");
         await AuthHelper.RegisterAndLoginAsync(otherPlayer, "other");
 
+        // a day apart, because the same field can't have two games at the same time
         var startTime = DateTime.UtcNow.AddDays(1);
         var fullGame = await CreateGameAsync(host, 1, startTime, 2);
-        var joinedGame = await CreateGameAsync(host, 1, startTime, 4);
-        var openGame = await CreateGameAsync(host, 1, startTime, 4);
+        var joinedGame = await CreateGameAsync(host, 1, startTime.AddDays(1), 4);
+        var openGame = await CreateGameAsync(host, 1, startTime.AddDays(2), 4);
         var otherJoin = await otherPlayer.PostAsync($"/games/{fullGame.Id}/players", null);
         otherJoin.EnsureSuccessStatusCode();
         var playerJoin = await player.PostAsync($"/games/{joinedGame.Id}/players", null);

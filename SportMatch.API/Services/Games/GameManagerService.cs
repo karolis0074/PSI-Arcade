@@ -1,13 +1,15 @@
+using Microsoft.Extensions.Options;
 using SportMatch.API.Common;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Models;
 using SportMatch.API.Monitoring;
+using SportMatch.API.Options;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 
 namespace SportMatch.API.Services.Games;
 
-// creating and deleting games, with all the rules (start time, field exists, field capacity, host only)
+// creating and deleting games, with all the rules (start time, field exists, field capacity, field is free, host only)
 public class GameManagerService : IGameManagerService
 {
     private readonly IGameRepository _gameRepository;
@@ -15,15 +17,18 @@ public class GameManagerService : IGameManagerService
     private readonly IClock _clock;
     private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<GameManagerService> _logger;
+    private readonly GameLifecycleOptions _lifecycleOptions;
 
     public GameManagerService(IGameRepository gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
-        IInstrumentationSource instrumentation, ILogger<GameManagerService> logger)
+        IInstrumentationSource instrumentation, ILogger<GameManagerService> logger,
+        IOptions<GameLifecycleOptions> lifecycleOptions)
     {
         _gameRepository = gameRepository;
         _sportFieldRepository = sportFieldRepository;
         _clock = clock;
         _instrumentation = instrumentation;
         _logger = logger;
+        _lifecycleOptions = lifecycleOptions.Value;
     }
 
     public Task<IReadOnlyList<Game>> GetAllAsync() => _gameRepository.GetAllAsync();
@@ -41,6 +46,9 @@ public class GameManagerService : IGameManagerService
 
         if (request.MaxPlayers > field.Capacity)
             return new CreateGameResult(null, $"MaxPlayers cannot exceed the field capacity ({field.Capacity})");
+
+        if (await IsFieldTakenAsync(request.FootballFieldId, request.StartTime))
+            return new CreateGameResult(null, "The field is already taken at this time");
 
         // host and status come from the server, never from the request body (no over-posting)
         var game = new Game
@@ -72,6 +80,18 @@ public class GameManagerService : IGameManagerService
         // the game can be deleted by another request in the meantime
         var deleted = await _gameRepository.DeleteAsync(game.Id);
         return deleted ? DeleteGameResult.Success : DeleteGameResult.NotFound;
+    }
+
+    // we don't know how long a game lasts, so we count it as lasting until it's auto-completed.
+    // completed games don't hold the field anymore, so ending a game early frees it up
+    private async Task<bool> IsFieldTakenAsync(int fieldId, DateTime startTime)
+    {
+        var gameLength = _lifecycleOptions.AutoCompleteAfter;
+        var games = await _gameRepository.GetUnfinishedAsync();
+
+        return games.Any(game => game.FootballFieldId == fieldId
+            && game.StartTime < startTime + gameLength
+            && startTime < game.StartTime + gameLength);
     }
 
     public string GetHostUsername(Game game) => game.CreatedByUsername;

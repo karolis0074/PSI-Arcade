@@ -45,7 +45,6 @@ public class GamesController : ControllerBase
     }
 
     // POST /games
-    // all the rules (start time, field exists, field capacity) live in GameManagerService
     [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create(CreateGameRequest request)
