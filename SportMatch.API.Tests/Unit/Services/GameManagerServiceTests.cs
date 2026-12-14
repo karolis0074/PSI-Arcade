@@ -21,7 +21,7 @@ public class GameManagerServiceTests
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
     private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
-    private readonly ISportFieldRepository _fieldRepository = Substitute.For<ISportFieldRepository>();
+    private readonly IRepository<SportField> _fieldRepository = Substitute.For<IRepository<SportField>>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly IInstrumentationSource _instrumentation = Substitute.For<IInstrumentationSource>();
     private readonly GameManagerService _service;

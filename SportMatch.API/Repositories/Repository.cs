@@ -1,3 +1,4 @@
+using System.Collections;
 using System.Linq.Expressions;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -9,10 +10,10 @@ namespace SportMatch.API.Repositories;
 
 // generic repository: the shared CRUD code is written once and works for every entity type T.
 // T must derive from BaseEntity, so only our models (Game, SportField, Account) can be used here.
-// every method talks to the database asynchronously, so no request thread is blocked while waiting.
-public class Repository<T> : IRepository<T> where T : BaseEntity
+// every IRepository method talks to the database asynchronously, so no request thread is blocked while waiting.
+public class Repository<T> : IRepository<T>, IEnumerable<T> where T : BaseEntity
 {
-    protected readonly AppDbContext _dbContext;
+    private readonly AppDbContext _dbContext;
 
     public Repository(AppDbContext dbContext)
     {
@@ -73,4 +74,10 @@ public class Repository<T> : IRepository<T> where T : BaseEntity
         await _dbContext.SaveChangesAsync();
         return true;
     }
+
+    // not in IRepository, so services can't load a whole table synchronously by accident
+    public IEnumerator<T> GetEnumerator() =>
+        _dbContext.Set<T>().AsEnumerable().GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

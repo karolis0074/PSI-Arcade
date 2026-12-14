@@ -21,10 +21,10 @@ public class GameRecommendationService : IGameRecommendationService
     private const double HalfScoreHours = 48;
 
     private readonly IRepository<Game> _gameRepository;
-    private readonly ISportFieldRepository _sportFieldRepository;
+    private readonly IRepository<SportField> _sportFieldRepository;
     private readonly IClock _clock;
 
-    public GameRecommendationService(IRepository<Game> gameRepository, ISportFieldRepository sportFieldRepository, IClock clock)
+    public GameRecommendationService(IRepository<Game> gameRepository, IRepository<SportField> sportFieldRepository, IClock clock)
     {
         _gameRepository = gameRepository;
         _sportFieldRepository = sportFieldRepository;

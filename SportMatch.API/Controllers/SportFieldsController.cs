@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 
 namespace SportMatch.API.Controllers;
@@ -7,9 +8,9 @@ namespace SportMatch.API.Controllers;
 [Route("sportfields")]
 public class SportFieldsController : ControllerBase
 {
-    private readonly ISportFieldRepository _sportFieldRepository;
+    private readonly IRepository<SportField> _sportFieldRepository;
 
-    public SportFieldsController(ISportFieldRepository sportFieldRepository)
+    public SportFieldsController(IRepository<SportField> sportFieldRepository)
     {
         _sportFieldRepository = sportFieldRepository;
     }
@@ -22,7 +23,13 @@ public class SportFieldsController : ControllerBase
         [FromQuery] string? gameType = null,
         [FromQuery] string? fieldType = null)
     {
-        return Ok(await _sportFieldRepository.SearchAsync(city, gameType, fieldType));
+        // an empty filter matches every field
+        var fields = await _sportFieldRepository.FindAsync(field =>
+            (string.IsNullOrEmpty(city) || field.City.ToLower() == city.ToLower())
+            && (string.IsNullOrEmpty(gameType) || field.GameType.ToLower() == gameType.ToLower())
+            && (string.IsNullOrEmpty(fieldType) || field.FieldType.ToLower() == fieldType.ToLower()));
+
+        return Ok(fields);
     }
 
     // GET /sportfields/1

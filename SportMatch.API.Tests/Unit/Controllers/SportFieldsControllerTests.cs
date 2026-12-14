@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using SportMatch.API.Controllers;
@@ -9,41 +10,71 @@ namespace SportMatch.API.Tests.Unit.Controllers;
 // unit tests: SportFieldsController gets a fake repository made by NSubstitute, so only the controller is tested
 public class SportFieldsControllerTests
 {
-    private readonly ISportFieldRepository _repository = Substitute.For<ISportFieldRepository>();
+    private readonly IRepository<SportField> _repository = Substitute.For<IRepository<SportField>>();
     private readonly SportFieldsController _controller;
+
+    // the fake repository filters this list
+    private readonly List<SportField> _fields = new()
+    {
+        new() { Id = 1, City = "Vilnius", GameType = "Football", FieldType = "M" },
+        new() { Id = 2, City = "Vilnius", GameType = "Basketball", FieldType = "M" },
+        new() { Id = 3, City = "Kaunas", GameType = "Football", FieldType = "S" }
+    };
 
     public SportFieldsControllerTests()
     {
+        _repository.FindAsync(Arg.Any<Expression<Func<SportField, bool>>>())
+            .Returns(call => _fields.AsQueryable().Where(call.Arg<Expression<Func<SportField, bool>>>()).ToList());
         _controller = new SportFieldsController(_repository);
     }
 
-    [Fact]
-    public async Task GetAll_PassesFiltersToRepositoryAndReturnsResults()
+    private static List<int> Ids(IActionResult result)
     {
-        // arrange
-        IReadOnlyList<SportField> fields = new List<SportField> { new() { Id = 1, City = "Vilnius" } };
-        _repository.SearchAsync("Vilnius", "Football", "M").Returns(fields);
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var fields = Assert.IsAssignableFrom<IEnumerable<SportField>>(ok.Value);
+        return fields.Select(field => field.Id).ToList();
+    }
 
+    [Fact]
+    public async Task GetAll_AllFilters_ReturnsMatchingFields()
+    {
         // act
         var result = await _controller.GetAll("Vilnius", "Football", "M");
 
         // assert
-        var ok = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(fields, ok.Value);
+        Assert.Equal(new List<int> { 1 }, Ids(result));
     }
 
     [Fact]
-    public async Task GetAll_NoFilters_SearchesWithNulls()
+    public async Task GetAll_FiltersIgnoreCase()
     {
-        // arrange
-        _repository.SearchAsync(null, null, null).Returns(new List<SportField>());
-
         // act
-        var result = await _controller.GetAll();
+        var result = await _controller.GetAll("vilnius", "FOOTBALL");
 
         // assert
-        Assert.IsType<OkObjectResult>(result);
-        await _repository.Received(1).SearchAsync(null, null, null);
+        Assert.Equal(new List<int> { 1 }, Ids(result));
+    }
+
+    [Fact]
+    public async Task GetAll_OneFilter_IgnoresTheOthers()
+    {
+        // act
+        var result = await _controller.GetAll(gameType: "Football");
+
+        // assert
+        Assert.Equal(new List<int> { 1, 3 }, Ids(result));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task GetAll_NoFilters_ReturnsAllFields(string? city)
+    {
+        // act
+        var result = await _controller.GetAll(city);
+
+        // assert
+        Assert.Equal(new List<int> { 1, 2, 3 }, Ids(result));
     }
 
     [Fact]

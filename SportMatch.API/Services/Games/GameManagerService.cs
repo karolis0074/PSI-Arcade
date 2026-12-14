@@ -11,12 +11,12 @@ namespace SportMatch.API.Services.Games;
 public class GameManagerService : IGameManagerService
 {
     private readonly IRepository<Game> _gameRepository;
-    private readonly ISportFieldRepository _sportFieldRepository;
+    private readonly IRepository<SportField> _sportFieldRepository;
     private readonly IClock _clock;
     private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<GameManagerService> _logger;
 
-    public GameManagerService(IRepository<Game> gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
+    public GameManagerService(IRepository<Game> gameRepository, IRepository<SportField> sportFieldRepository, IClock clock,
         IInstrumentationSource instrumentation, ILogger<GameManagerService> logger)
     {
         _gameRepository = gameRepository;

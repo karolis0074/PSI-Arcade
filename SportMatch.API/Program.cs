@@ -61,7 +61,6 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // repositories (scoped: a new one for every request, together with its own DbContext)
 builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
-builder.Services.AddScoped<ISportFieldRepository, SportFieldRepository>();
 
 // services
 builder.Services.AddScoped<IGameMembershipService, GameMembershipService>();
@@ -114,8 +113,7 @@ try
     await db.Database.MigrateAsync();
 
     // SeedIfEmptyAsync() can throw SportFieldDataException
-    var sportFields = scope.ServiceProvider.GetRequiredService<ISportFieldRepository>();
-    await sportFields.SeedIfEmptyAsync();
+    await SportFieldSeeder.SeedIfEmptyAsync(db);
 }
 catch (SportFieldDataException ex)
 {
