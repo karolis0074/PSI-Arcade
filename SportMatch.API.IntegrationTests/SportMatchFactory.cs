@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
+using SportMatch.API.Workers;
 
 namespace SportMatch.API.IntegrationTests;
 
@@ -15,6 +17,14 @@ public class SportMatchFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_databasePath}");
         builder.UseSetting("Jwt:Key", "integration-test-key-that-is-long-enough");
         builder.UseSetting("Jwt:Issuer", "SportMatch.Tests");
+
+        // the worker would change game statuses in the background in the middle of a test,
+        // tests that need it call the lifecycle service themselves
+        builder.ConfigureTestServices(services =>
+        {
+            var worker = services.Single(service => service.ImplementationType == typeof(GameLifecycleWorker));
+            services.Remove(worker);
+        });
     }
 
     public override async ValueTask DisposeAsync()

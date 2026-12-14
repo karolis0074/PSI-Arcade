@@ -8,9 +8,11 @@ using SportMatch.API.Data;
 using SportMatch.API.Exceptions;
 using SportMatch.API.Middleware;
 using SportMatch.API.Monitoring;
+using SportMatch.API.Options;
 using SportMatch.API.Repositories;
 using SportMatch.API.Services.Accounts;
 using SportMatch.API.Services.Games;
+using SportMatch.API.Workers;
 using System.IdentityModel.Tokens.Jwt;
 using System.Text;
 using OpenTelemetry.Metrics;
@@ -67,10 +69,15 @@ builder.Services.AddScoped<IGameMembershipService, GameMembershipService>();
 builder.Services.AddScoped<IGameManagerService, GameManagerService>();
 builder.Services.AddScoped<IGameStatisticsService, GameStatisticsService>();
 builder.Services.AddScoped<IGameRecommendationService, GameRecommendationService>();
+builder.Services.AddScoped<IGameLifecycleService, GameLifecycleService>();
 builder.Services.AddScoped<IAccountService, AccountService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddSingleton<ICryptService, CryptService>();
 builder.Services.AddSingleton<IClock, SystemClock>();
+
+// game lifecycle: settings from the "GameLifecycle" section, the worker checks statuses in the background
+builder.Services.Configure<GameLifecycleOptions>(builder.Configuration.GetSection("GameLifecycle"));
+builder.Services.AddHostedService<GameLifecycleWorker>();
 
 // singleton: one shared instance for all requests, so its state must be thread-safe
 builder.Services.AddSingleton<IActiveUserTracker, ActiveUserTracker>();

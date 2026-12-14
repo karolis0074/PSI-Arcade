@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportMatch.API.DataTransferObjects.Requests;
+using SportMatch.API.Extensions;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 using SportMatch.API.Services.Games;
@@ -13,11 +14,13 @@ public class GamesController : ControllerBase
 {
     private readonly IGameRepository _gameRepository;
     private readonly IGameManagerService _gameManagerService;
+    private readonly IGameLifecycleService _gameLifecycleService;
 
-    public GamesController(IGameRepository gameRepository, IGameManagerService gameManagerService)
+    public GamesController(IGameRepository gameRepository, IGameManagerService gameManagerService, IGameLifecycleService gameLifecycleService)
     {
         _gameRepository = gameRepository;
         _gameManagerService = gameManagerService;
+        _gameLifecycleService = gameLifecycleService;
     }
 
     private string GetUsername() => User.Identity!.Name!;
@@ -68,6 +71,22 @@ public class GamesController : ControllerBase
             DeleteGameResult.NotFound => NotFound(),
             DeleteGameResult.NotHost => Forbid(),   // 403
             _ => StatusCode(500)
+        };
+    }
+
+    // POST /games/1/end
+    [Authorize]
+    [HttpPost("{id:int}/end")]
+    public async Task<IActionResult> End(int id)
+    {
+        var result = await _gameLifecycleService.EndAsync(id, GetUsername());
+
+        return result switch
+        {
+            GameLifecycleResult.Success => Ok(await _gameRepository.GetByIdAsync(id)),
+            GameLifecycleResult.GameNotFound => NotFound(result.ToMessage()),
+            GameLifecycleResult.NotHost => Forbid(),   // 403
+            _ => BadRequest(result.ToMessage())
         };
     }
 }
