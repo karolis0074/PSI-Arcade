@@ -10,13 +10,13 @@ namespace SportMatch.API.Services.Games;
 // creating and deleting games, with all the rules (start time, field exists, field capacity, host only)
 public class GameManagerService : IGameManagerService
 {
-    private readonly IGameRepository _gameRepository;
+    private readonly IRepository<Game> _gameRepository;
     private readonly ISportFieldRepository _sportFieldRepository;
     private readonly IClock _clock;
     private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<GameManagerService> _logger;
 
-    public GameManagerService(IGameRepository gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
+    public GameManagerService(IRepository<Game> gameRepository, ISportFieldRepository sportFieldRepository, IClock clock,
         IInstrumentationSource instrumentation, ILogger<GameManagerService> logger)
     {
         _gameRepository = gameRepository;

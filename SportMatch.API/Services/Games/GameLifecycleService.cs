@@ -11,11 +11,11 @@ namespace SportMatch.API.Services.Games;
 // status changes that depend on time, not on players: started games become InProgress, then Completed
 public class GameLifecycleService : IGameLifecycleService
 {
-    private readonly IGameRepository _gameRepository;
+    private readonly IRepository<Game> _gameRepository;
     private readonly IClock _clock;
     private readonly GameLifecycleOptions _options;
 
-    public GameLifecycleService(IGameRepository gameRepository, IClock clock, IOptions<GameLifecycleOptions> options)
+    public GameLifecycleService(IRepository<Game> gameRepository, IClock clock, IOptions<GameLifecycleOptions> options)
     {
         _gameRepository = gameRepository;
         _clock = clock;
@@ -42,7 +42,7 @@ public class GameLifecycleService : IGameLifecycleService
     public async Task<int> AdvanceAllAsync()
     {
         var now = _clock.UtcNow;
-        var games = await _gameRepository.GetUnfinishedAsync();
+        var games = await _gameRepository.FindAsync(game => game.Status != GameStatus.Completed);
         int changed = 0;
 
         foreach (var game in games)

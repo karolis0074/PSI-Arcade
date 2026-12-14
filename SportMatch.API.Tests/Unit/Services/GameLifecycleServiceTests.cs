@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using NSubstitute;
 using SportMatch.API.Common;
 using SportMatch.API.Data;
@@ -14,7 +15,7 @@ public class GameLifecycleServiceTests
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
     private static readonly TimeSpan AutoCompleteAfter = TimeSpan.FromHours(3);
 
-    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly GameLifecycleService _service;
 
@@ -135,7 +136,7 @@ public class GameLifecycleServiceTests
         var started = MakeGame(Now.AddMinutes(-5), GameStatus.Full, id: 2);
         var running = MakeGame(Now.AddMinutes(-30), GameStatus.InProgress, id: 3);
         var overdue = MakeGame(Now.AddHours(-4), GameStatus.InProgress, id: 4);
-        _gameRepository.GetUnfinishedAsync().Returns(new List<Game> { upcoming, started, running, overdue });
+        _gameRepository.FindAsync(Arg.Any<Expression<Func<Game, bool>>>()).Returns(new List<Game> { upcoming, started, running, overdue });
 
         // act
         var changed = await _service.AdvanceAllAsync();
@@ -153,10 +154,27 @@ public class GameLifecycleServiceTests
     }
 
     [Fact]
+    public async Task AdvanceAll_LoadsOnlyUnfinishedGames()
+    {
+        // arrange
+        Expression<Func<Game, bool>>? filter = null;
+        _gameRepository.FindAsync(Arg.Do<Expression<Func<Game, bool>>>(predicate => filter = predicate))
+            .Returns(new List<Game>());
+
+        // act
+        await _service.AdvanceAllAsync();
+
+        // assert
+        var matches = filter!.Compile();
+        Assert.True(matches(MakeGame(Now, GameStatus.InProgress)));
+        Assert.False(matches(MakeGame(Now, GameStatus.Completed)));
+    }
+
+    [Fact]
     public async Task AdvanceAll_NoUnfinishedGames_ReturnsZero()
     {
         // arrange
-        _gameRepository.GetUnfinishedAsync().Returns(new List<Game>());
+        _gameRepository.FindAsync(Arg.Any<Expression<Func<Game, bool>>>()).Returns(new List<Game>());
 
         // act
         var changed = await _service.AdvanceAllAsync();

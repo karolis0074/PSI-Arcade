@@ -17,7 +17,7 @@ public class GameMembershipServiceTests
 
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly GameMembershipService _service;
 

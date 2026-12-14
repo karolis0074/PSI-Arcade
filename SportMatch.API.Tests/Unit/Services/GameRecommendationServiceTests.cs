@@ -22,7 +22,7 @@ public class GameRecommendationServiceTests
 
     private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
     private readonly ISportFieldRepository _fieldRepository = Substitute.For<ISportFieldRepository>();
     private readonly IClock _clock = Substitute.For<IClock>();
     private readonly List<Game> _games = new();

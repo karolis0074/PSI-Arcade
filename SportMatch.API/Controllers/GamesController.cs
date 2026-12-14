@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.Extensions;
+using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 using SportMatch.API.Results;
 using SportMatch.API.Services.Games;
@@ -12,11 +13,11 @@ namespace SportMatch.API.Controllers;
 [Route("games")]
 public class GamesController : ControllerBase
 {
-    private readonly IGameRepository _gameRepository;
+    private readonly IRepository<Game> _gameRepository;
     private readonly IGameManagerService _gameManagerService;
     private readonly IGameLifecycleService _gameLifecycleService;
 
-    public GamesController(IGameRepository gameRepository, IGameManagerService gameManagerService, IGameLifecycleService gameLifecycleService)
+    public GamesController(IRepository<Game> gameRepository, IGameManagerService gameManagerService, IGameLifecycleService gameLifecycleService)
     {
         _gameRepository = gameRepository;
         _gameManagerService = gameManagerService;

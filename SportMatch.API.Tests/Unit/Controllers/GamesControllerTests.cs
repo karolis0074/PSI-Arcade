@@ -17,7 +17,7 @@ namespace SportMatch.API.Tests.Unit.Controllers;
 // The business rules themselves (time, field, capacity) are tested in GameManagerServiceTests.
 public class GamesControllerTests
 {
-    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
     private readonly IGameManagerService _service = Substitute.For<IGameManagerService>();
     private readonly IGameLifecycleService _lifecycleService = Substitute.For<IGameLifecycleService>();
 

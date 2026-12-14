@@ -6,9 +6,9 @@ namespace SportMatch.API.Services.Games;
 
 public class GameStatisticsService : IGameStatisticsService
 {
-    private readonly IGameRepository _gameRepository;
+    private readonly IRepository<Game> _gameRepository;
 
-    public GameStatisticsService(IGameRepository gameRepository)
+    public GameStatisticsService(IRepository<Game> gameRepository)
     {
         _gameRepository = gameRepository;
     }

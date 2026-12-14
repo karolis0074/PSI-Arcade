@@ -60,8 +60,9 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // repositories (scoped: a new one for every request, together with its own DbContext)
+// one generic registration covers IRepository<Game>, IRepository<SportField> and so on
+builder.Services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
 builder.Services.AddScoped<ISportFieldRepository, SportFieldRepository>();
-builder.Services.AddScoped<IGameRepository, GameRepository>();
 builder.Services.AddScoped<IAccountRepository, AccountRepository>();
 
 // services

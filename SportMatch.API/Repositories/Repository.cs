@@ -31,6 +31,14 @@ public class Repository<T> : IRepository<T> where T : BaseEntity
     public virtual async Task<IReadOnlyList<T>> GetAllAsync() =>
         await _dbContext.Set<T>().ToListAsync();
 
+    // the predicate is an Expression, not a Func, so EF turns it into SQL
+    // and only the matching rows are loaded, e.g. FindAsync(g => g.Status != GameStatus.Completed)
+    public virtual async Task<IReadOnlyList<T>> FindAsync(Expression<Func<T, bool>> predicate) =>
+        await _dbContext.Set<T>().Where(predicate).ToListAsync();
+
+    public virtual async Task<T?> FirstOrDefaultAsync(Expression<Func<T, bool>> predicate) =>
+        await _dbContext.Set<T>().FirstOrDefaultAsync(predicate);
+
     // generic method: TKey is the type of the property we sort by (DateTime, string, int, enum...),
     // the compiler infers it from the lambda, e.g. GetAllOrderedByAsync(g => g.StartTime).
     // TKey must be IComparable, so unsortable things like lists or whole objects don't compile.

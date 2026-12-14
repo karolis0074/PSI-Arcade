@@ -8,10 +8,10 @@ namespace SportMatch.API.Services.Games;
 
 public class GameMembershipService : IGameMembershipService
 {
-    private readonly IGameRepository _gameRepository;
+    private readonly IRepository<Game> _gameRepository;
     private readonly IClock _clock;
 
-    public GameMembershipService(IGameRepository gameRepository, IClock clock)
+    public GameMembershipService(IRepository<Game> gameRepository, IClock clock)
     {
         _gameRepository = gameRepository;
         _clock = clock;

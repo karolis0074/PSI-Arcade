@@ -8,7 +8,7 @@ namespace SportMatch.API.Tests.Unit.Services;
 // unit tests: GameStatisticsService gets a fake repository made by NSubstitute, so no database is used
 public class GameStatisticsServiceTests
 {
-    private readonly IGameRepository _gameRepository = Substitute.For<IGameRepository>();
+    private readonly IRepository<Game> _gameRepository = Substitute.For<IRepository<Game>>();
     private readonly List<Game> _games = new();
     private readonly GameStatisticsService _service;
 
