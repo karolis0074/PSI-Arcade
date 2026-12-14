@@ -74,6 +74,22 @@ public class GamesController : ControllerBase
         };
     }
 
+    // POST /games/1/confirm
+    [Authorize]
+    [HttpPost("{id:int}/confirm")]
+    public async Task<IActionResult> Confirm(int id)
+    {
+        var result = await _gameLifecycleService.ConfirmAsync(id, GetUsername());
+
+        return result switch
+        {
+            GameLifecycleResult.Success => Ok(await _gameRepository.GetByIdAsync(id)),
+            GameLifecycleResult.GameNotFound => NotFound(result.ToMessage()),
+            GameLifecycleResult.NotHost => Forbid(),   // 403
+            _ => BadRequest(result.ToMessage())
+        };
+    }
+
     // POST /games/1/end
     [Authorize]
     [HttpPost("{id:int}/end")]

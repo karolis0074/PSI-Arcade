@@ -19,6 +19,9 @@ public static class MembershipResultExtensions
         if (result == MembershipResult.GameFull)
             return "Game is full";
 
+        if (result == MembershipResult.GameConfirmed)
+            return "Game is already confirmed";
+
         if (result == MembershipResult.NotJoined)
             return "User is not in this game";
 

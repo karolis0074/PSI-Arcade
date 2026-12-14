@@ -34,11 +34,7 @@ public class GameLifecycleService : IGameLifecycleService
         if (now >= game.StartTime)
             return GameStatus.InProgress;
 
-        // a full game is confirmed. If someone leaves, UpdateStatus() puts it back to Open / AlmostFull
-        if (game.Status == GameStatus.Full)
-            return GameStatus.Confirmed;
-
-        // before the start, Open / AlmostFull depend on the player count, so keep it
+        // before the start, Open / AlmostFull / Full depend on the player count and Confirmed on the host, so keep it
         return game.Status;
     }
 
@@ -61,6 +57,26 @@ public class GameLifecycleService : IGameLifecycleService
         }
 
         return changed;
+    }
+
+    // the host closes the game for new players. If someone leaves or is kicked, UpdateStatus() opens it again
+    public async Task<GameLifecycleResult> ConfirmAsync(int gameId, string username)
+    {
+        var game = await _gameRepository.GetByIdAsync(gameId);
+
+        if (game is null)
+            return GameLifecycleResult.GameNotFound;
+
+        if (!game.CreatedByUsername.Equals(username, StringComparison.OrdinalIgnoreCase))
+            return GameLifecycleResult.NotHost;
+
+        if (game.Status == GameStatus.Confirmed || game.StartTime <= _clock.UtcNow)
+            return GameLifecycleResult.CannotConfirm;
+
+        game.Status = GameStatus.Confirmed;
+        await _gameRepository.UpdateAsync(game);
+
+        return GameLifecycleResult.Success;
     }
 
     public async Task<GameLifecycleResult> EndAsync(int gameId, string username)

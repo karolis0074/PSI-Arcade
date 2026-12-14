@@ -47,6 +47,7 @@ public class GameLifecycleServiceTests
     [Theory]
     [InlineData(GameStatus.Open)]
     [InlineData(GameStatus.AlmostFull)]
+    [InlineData(GameStatus.Full)]
     [InlineData(GameStatus.Confirmed)]
     public void ResolveStatus_BeforeStart_KeepsCurrentStatus(GameStatus status)
     {
@@ -58,19 +59,6 @@ public class GameLifecycleServiceTests
 
         // assert
         Assert.Equal(status, result);
-    }
-
-    [Fact]
-    public void ResolveStatus_FullGameBeforeStart_ReturnsConfirmed()
-    {
-        // arrange
-        var game = MakeGame(Now.AddMinutes(1), GameStatus.Full);
-
-        // act
-        var result = _service.ResolveStatus(game, Now);
-
-        // assert
-        Assert.Equal(GameStatus.Confirmed, result);
     }
 
     [Fact]
@@ -274,5 +262,52 @@ public class GameLifecycleServiceTests
         Assert.Equal(GameLifecycleResult.Success, result);
         Assert.Equal(GameStatus.Completed, game.Status);
         await _gameRepository.Received(1).UpdateAsync(game);
+    }
+
+    // confirm
+
+    [Fact]
+    public async Task Confirm_HostBeforeStart_ConfirmsAndSaves()
+    {
+        // arrange
+        var game = AddGame(Now.AddHours(1), GameStatus.Open);
+
+        // act
+        var result = await _service.ConfirmAsync(game.Id, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.Success, result);
+        Assert.Equal(GameStatus.Confirmed, game.Status);
+        await _gameRepository.Received(1).UpdateAsync(game);
+    }
+
+    [Fact]
+    public async Task Confirm_NotHost_ReturnsNotHost()
+    {
+        // arrange
+        var game = AddGame(Now.AddHours(1), GameStatus.Open);
+
+        // act
+        var result = await _service.ConfirmAsync(game.Id, "jonas");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.NotHost, result);
+        await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
+    }
+
+    [Theory]
+    [InlineData(-1, GameStatus.Open)]
+    [InlineData(1, GameStatus.Confirmed)]
+    public async Task Confirm_StartedOrAlreadyConfirmed_ReturnsCannotConfirm(int hoursFromNow, GameStatus status)
+    {
+        // arrange
+        var game = AddGame(Now.AddHours(hoursFromNow), status);
+
+        // act
+        var result = await _service.ConfirmAsync(game.Id, "host");
+
+        // assert
+        Assert.Equal(GameLifecycleResult.CannotConfirm, result);
+        await _gameRepository.DidNotReceive().UpdateAsync(Arg.Any<Game>());
     }
 }

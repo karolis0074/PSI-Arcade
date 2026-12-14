@@ -1,5 +1,6 @@
 using NSubstitute;
 using SportMatch.API.Common;
+using SportMatch.API.Data;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 using SportMatch.API.Services.Games;
@@ -87,6 +88,17 @@ public class GameRecommendationServiceTests
     {
         AddField(1);
         AddGame(1, maxPlayers: 2, players: new[] { "petras" });
+
+        var result = await _service.GetRecommendedAsync(User);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetRecommended_GameIsConfirmed_IsNotRecommended()
+    {
+        AddField(1);
+        AddGame(1).Status = GameStatus.Confirmed;
 
         var result = await _service.GetRecommendedAsync(User);
 

@@ -1,4 +1,5 @@
 using SportMatch.API.Common;
+using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Extensions;
 using SportMatch.API.Models;
@@ -32,7 +33,7 @@ public class GameRecommendationService : IGameRecommendationService
         _clock = clock;
     }
 
-    // upcoming games that are not full and the user is not in, best score first
+    // upcoming games that are not full or confirmed and the user is not in, best score first
     public async Task<IReadOnlyList<RecommendedGame>> GetRecommendedAsync(string username, double? latitude = null, double? longitude = null)
     {
         var now = _clock.UtcNow;
@@ -61,6 +62,7 @@ public class GameRecommendationService : IGameRecommendationService
 
         return games
             .Where(game => game.StartTime > now
+                && game.Status != GameStatus.Confirmed
                 && game.JoinedUsernames.Count < game.MaxPlayers
                 && !IsPlayer(game, username))
             .Select(game =>
