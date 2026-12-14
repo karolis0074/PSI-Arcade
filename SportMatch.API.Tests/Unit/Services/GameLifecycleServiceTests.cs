@@ -47,7 +47,7 @@ public class GameLifecycleServiceTests
     [Theory]
     [InlineData(GameStatus.Open)]
     [InlineData(GameStatus.AlmostFull)]
-    [InlineData(GameStatus.Full)]
+    [InlineData(GameStatus.Confirmed)]
     public void ResolveStatus_BeforeStart_KeepsCurrentStatus(GameStatus status)
     {
         // arrange
@@ -58,6 +58,19 @@ public class GameLifecycleServiceTests
 
         // assert
         Assert.Equal(status, result);
+    }
+
+    [Fact]
+    public void ResolveStatus_FullGameBeforeStart_ReturnsConfirmed()
+    {
+        // arrange
+        var game = MakeGame(Now.AddMinutes(1), GameStatus.Full);
+
+        // act
+        var result = _service.ResolveStatus(game, Now);
+
+        // assert
+        Assert.Equal(GameStatus.Confirmed, result);
     }
 
     [Fact]

@@ -34,7 +34,11 @@ public class GameLifecycleService : IGameLifecycleService
         if (now >= game.StartTime)
             return GameStatus.InProgress;
 
-        // before the start, Open / AlmostFull / Full depend on the player count, so keep it
+        // a full game is confirmed. If someone leaves, UpdateStatus() puts it back to Open / AlmostFull
+        if (game.Status == GameStatus.Full)
+            return GameStatus.Confirmed;
+
+        // before the start, Open / AlmostFull depend on the player count, so keep it
         return game.Status;
     }
 

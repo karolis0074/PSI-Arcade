@@ -15,6 +15,7 @@ public class GameRecommendationService : IGameRecommendationService
     private const double FreeSpotsWeight = 0.15;
     private const double PopularityWeight = 0.15;
     private const double HistoryWeight = 0.15;
+    private const double PopularTimeWeight = 0.10;
 
     // distance and time at which their part of the score drops to half
     private const double HalfScoreDistanceKm = 5;
@@ -46,6 +47,11 @@ public class GameRecommendationService : IGameRecommendationService
             .ToDictionary(group => group.Key, group => group.Count());
         int mostGamesOnField = gamesPerField.Count == 0 ? 0 : gamesPerField.Values.Max();
 
+        var gamesPerHour = games
+            .GroupBy(game => LocalTime.HourOf(game.StartTime))
+            .ToDictionary(group => group.Key, group => group.Count());
+        int mostGamesInHour = gamesPerHour.Count == 0 ? 0 : gamesPerHour.Values.Max();
+
         // game types of the fields the user has already played on
         var playedGameTypes = games
             .Where(game => IsPlayer(game, username))
@@ -66,8 +72,9 @@ public class GameRecommendationService : IGameRecommendationService
                     TimeWeight * TimeScore(game, now)
                     + FreeSpotsWeight * FreeSpotsScore(game)
                     + PopularityWeight * PopularityScore(game, gamesPerField, mostGamesOnField)
-                    + HistoryWeight * HistoryScore(field, playedGameTypes);
-                double totalWeight = TimeWeight + FreeSpotsWeight + PopularityWeight + HistoryWeight;
+                    + HistoryWeight * HistoryScore(field, playedGameTypes)
+                    + PopularTimeWeight * PopularTimeScore(game, gamesPerHour, mostGamesInHour);
+                double totalWeight = TimeWeight + FreeSpotsWeight + PopularityWeight + HistoryWeight + PopularTimeWeight;
 
                 // without the user's location the distance is left out of the score
                 if (hasLocation)
@@ -107,6 +114,11 @@ public class GameRecommendationService : IGameRecommendationService
     // fields with more games are more popular
     private static double PopularityScore(Game game, Dictionary<int, int> gamesPerField, int mostGamesOnField) =>
         mostGamesOnField == 0 ? 0 : (double)gamesPerField.GetValueOrDefault(game.FootballFieldId) / mostGamesOnField;
+
+    private static double PopularTimeScore(Game game, Dictionary<int, int> gamesPerHour, int mostGamesInHour) =>
+        mostGamesInHour == 0
+            ? 0
+            : (double)gamesPerHour.GetValueOrDefault(LocalTime.HourOf(game.StartTime)) / mostGamesInHour;
 
     // share of the user's games that were the same sport as this field
     private static double HistoryScore(SportField? field, List<string> playedGameTypes) =>

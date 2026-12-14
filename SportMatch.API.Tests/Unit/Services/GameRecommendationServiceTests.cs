@@ -222,6 +222,24 @@ public class GameRecommendationServiceTests
     }
 
     [Fact]
+    public async Task GetRecommended_GameAtMorePopularHourComesFirst()
+    {
+        AddField(1);
+        AddField(2);
+        AddField(3);
+        // past games that started one hour later in the day than "now"
+        AddGame(3, hoursFromNow: -23);
+        AddGame(3, hoursFromNow: -47);
+        AddGame(3, hoursFromNow: -71);
+        AddGame(1, hoursFromNow: 24);
+        AddGame(2, hoursFromNow: 25);
+
+        var result = await _service.GetRecommendedAsync(User);
+
+        Assert.Equal(new[] { 2, 1 }, result.Select(r => r.Game.FootballFieldId));
+    }
+
+    [Fact]
     public async Task GetRecommended_Scores_AreBetweenZeroAndOne()
     {
         AddField(1, NearAddress);
