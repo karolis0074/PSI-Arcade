@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using NSubstitute;
 using SportMatch.API.Exceptions;
 using SportMatch.API.Models;
@@ -10,36 +11,54 @@ namespace SportMatch.API.Tests.Unit.Services;
 // unit tests: AccountService gets a fake repository and a fake crypt service, so no database or real hashing is used
 public class AccountServiceTests
 {
-    private readonly IAccountRepository _repository = Substitute.For<IAccountRepository>();
+    private readonly IRepository<Account> _repository = Substitute.For<IRepository<Account>>();
     private readonly ICryptService _crypt = Substitute.For<ICryptService>();
     private readonly AccountService _service;
+
+    // the fake repository looks accounts up in this list
+    private readonly List<Account> _accounts = new();
 
     public AccountServiceTests()
     {
         _crypt.Hash(Arg.Any<string>()).Returns(call => "hash:" + call.Arg<string>());
+        _repository.FirstOrDefaultAsync(Arg.Any<Expression<Func<Account, bool>>>())
+            .Returns(call => _accounts.AsQueryable().FirstOrDefault(call.Arg<Expression<Func<Account, bool>>>()));
         _service = new AccountService(_repository, _crypt);
     }
 
     [Fact]
     public async Task Register_ValidInput_StoresAccountWithHashedPassword()
     {
-        // arrange
-        _repository.TryAddAsync(Arg.Any<Account>()).Returns(RegisterResult.Success);
-
         // act
         var result = await _service.RegisterAsync("john_1", "secret");
 
         // assert
         Assert.Equal(RegisterResult.Success, result);
-        await _repository.Received(1).TryAddAsync(
+        await _repository.Received(1).AddAsync(
             Arg.Is<Account>(a => a.Username == "john_1" && a.PasswordHash == "hash:secret"));
     }
 
     [Fact]
-    public async Task Register_UsernameTaken_ReturnsRepositoryResult()
+    public async Task Register_UsernameTaken_ReturnsUsernameTakenWithoutSaving()
     {
         // arrange
-        _repository.TryAddAsync(Arg.Any<Account>()).Returns(RegisterResult.UsernameTaken);
+        _accounts.Add(new Account { Id = 1, Username = "john" });
+
+        // act
+        var result = await _service.RegisterAsync("john", "secret");
+
+        // assert
+        Assert.Equal(RegisterResult.UsernameTaken, result);
+        await _repository.DidNotReceive().AddAsync(Arg.Any<Account>());
+        _crypt.DidNotReceive().Hash(Arg.Any<string>());
+    }
+
+    [Fact]
+    public async Task Register_UsernameAddedBeforeSave_ReturnsUsernameTaken()
+    {
+        // arrange
+        // another request saved the same username first
+        _repository.AddAsync(Arg.Any<Account>()).Returns<Account>(_ => throw new DuplicateEntityException("Account already exists."));
 
         // act
         var result = await _service.RegisterAsync("john", "secret");
@@ -59,7 +78,7 @@ public class AccountServiceTests
     {
         // act + assert
         await Assert.ThrowsAsync<InvalidAccountException>(() => _service.RegisterAsync(username, "secret"));
-        await _repository.DidNotReceive().TryAddAsync(Arg.Any<Account>());
+        await _repository.DidNotReceive().AddAsync(Arg.Any<Account>());
     }
 
     [Theory]
@@ -69,7 +88,7 @@ public class AccountServiceTests
     {
         // act + assert
         await Assert.ThrowsAsync<InvalidAccountException>(() => _service.RegisterAsync("john", password));
-        await _repository.DidNotReceive().TryAddAsync(Arg.Any<Account>());
+        await _repository.DidNotReceive().AddAsync(Arg.Any<Account>());
     }
 
     [Theory]
@@ -78,9 +97,6 @@ public class AccountServiceTests
     [InlineData("twenty_characters_ab")] // upper bound, 20 characters
     public async Task Register_UsernameAtLengthBounds_IsAccepted(string username)
     {
-        // arrange
-        _repository.TryAddAsync(Arg.Any<Account>()).Returns(RegisterResult.Success);
-
         // act
         var result = await _service.RegisterAsync(username, "secret");
 
@@ -134,9 +150,6 @@ public class AccountServiceTests
     [Fact]
     public async Task ChangePasswordByUsername_UnknownUser_ReturnsNotFound()
     {
-        // arrange
-        _repository.GetByUsernameAsync("ghost").Returns((Account?)null);
-
         // act
         var result = await _service.ChangePasswordAsync("ghost", "newpass");
 
@@ -149,7 +162,7 @@ public class AccountServiceTests
     {
         // arrange
         var account = new Account { Id = 4, Username = "john", PasswordHash = "old" };
-        _repository.GetByUsernameAsync("john").Returns(account);
+        _accounts.Add(account);
 
         // act
         var result = await _service.ChangePasswordAsync("john", "newpass");
@@ -163,7 +176,7 @@ public class AccountServiceTests
     public async Task DeleteAccount_KnownUser_DeletesByIdAndReturnsSuccess()
     {
         // arrange
-        _repository.GetByUsernameAsync("john").Returns(new Account { Id = 7, Username = "john" });
+        _accounts.Add(new Account { Id = 7, Username = "john" });
         _repository.DeleteAsync(7).Returns(true);
 
         // act
@@ -177,9 +190,6 @@ public class AccountServiceTests
     [Fact]
     public async Task DeleteAccount_UnknownUser_ReturnsNotFoundWithoutDeleting()
     {
-        // arrange
-        _repository.GetByUsernameAsync("ghost").Returns((Account?)null);
-
         // act
         var result = await _service.DeleteAccountAsync("ghost");
 
@@ -192,7 +202,7 @@ public class AccountServiceTests
     public async Task DeleteAccount_RepositoryFailsToDelete_ReturnsNotFound()
     {
         // arrange
-        _repository.GetByUsernameAsync("john").Returns(new Account { Id = 7, Username = "john" });
+        _accounts.Add(new Account { Id = 7, Username = "john" });
         _repository.DeleteAsync(7).Returns(false);
 
         // act

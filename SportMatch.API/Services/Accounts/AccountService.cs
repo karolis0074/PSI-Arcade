@@ -7,10 +7,10 @@ namespace SportMatch.API.Services.Accounts;
 
 public class AccountService : IAccountService
 {
-    private readonly IAccountRepository _accountRepository;
+    private readonly IRepository<Account> _accountRepository;
     private readonly ICryptService _cryptService;
 
-    public AccountService(IAccountRepository accountRepository, ICryptService cryptService)
+    public AccountService(IRepository<Account> accountRepository, ICryptService cryptService)
     {
         _accountRepository = accountRepository;
         _cryptService = cryptService;
@@ -27,9 +27,22 @@ public class AccountService : IAccountService
         if (string.IsNullOrWhiteSpace(password))
             throw new InvalidAccountException("Password cannot be empty.");
 
+        if (await FindByUsernameAsync(username) is not null)
+            return RegisterResult.UsernameTaken;
+
         var passwordHash = _cryptService.Hash(password);
         var account = new Account { Username = username, PasswordHash = passwordHash };
-        return await _accountRepository.TryAddAsync(account);
+
+        try
+        {
+            await _accountRepository.AddAsync(account);
+        }
+        catch (DuplicateEntityException)
+        {
+            return RegisterResult.UsernameTaken; // same username was added between the check and the save
+        }
+
+        return RegisterResult.Success;
     }
 
     public async Task<AccountResult> ChangePasswordAsync(Account? account, string newPassword)
@@ -46,17 +59,21 @@ public class AccountService : IAccountService
 
     public async Task<AccountResult> ChangePasswordAsync(string username, string newPassword)
     {
-        var account = await _accountRepository.GetByUsernameAsync(username);
+        var account = await FindByUsernameAsync(username);
         return await ChangePasswordAsync(account, newPassword);
     }
 
     public async Task<AccountResult> DeleteAccountAsync(string username)
     {
         // the primary key is the int Id, so look the account up by username first
-        var account = await _accountRepository.GetByUsernameAsync(username);
+        var account = await FindByUsernameAsync(username);
         if (account is null)
             return AccountResult.NotFound;
 
         return await _accountRepository.DeleteAsync(account.Id) ? AccountResult.Success : AccountResult.NotFound;
     }
+
+    // case-insensitive, the column is NOCASE
+    private Task<Account?> FindByUsernameAsync(string username) =>
+        _accountRepository.FirstOrDefaultAsync(account => account.Username == username);
 }

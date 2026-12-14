@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using SportMatch.API.Models;
@@ -10,20 +11,25 @@ namespace SportMatch.API.Tests.Unit.Services;
 // unit tests: AuthService gets fake repository and crypt services, so no database or real hashing is used
 public class AuthServiceTests
 {
-    private readonly IAccountRepository _repository = Substitute.For<IAccountRepository>();
+    private readonly IRepository<Account> _repository = Substitute.For<IRepository<Account>>();
     private readonly ICryptService _crypt = Substitute.For<ICryptService>();
     private readonly IInstrumentationSource _instrumentation = Substitute.For<IInstrumentationSource>();
     private readonly AuthService _service;
 
+    // the fake repository looks accounts up in this list
+    private readonly List<Account> _accounts = new();
+
     public AuthServiceTests()
     {
+        _repository.FirstOrDefaultAsync(Arg.Any<Expression<Func<Account, bool>>>())
+            .Returns(call => _accounts.AsQueryable().FirstOrDefault(call.Arg<Expression<Func<Account, bool>>>()));
         _service = new AuthService(_repository, _crypt, _instrumentation, NullLogger<AuthService>.Instance);
     }
 
     private Account ArrangeAccount(string username, string password, bool passwordMatches = true)
     {
         var account = new Account { Id = 1, Username = username, PasswordHash = "hash" };
-        _repository.GetByUsernameAsync(username).Returns(account);
+        _accounts.Add(account);
         _crypt.VerifyHash(password, "hash").Returns(passwordMatches);
         _crypt.GenerateToken(account).Returns("token-for-" + username);
         return account;
@@ -58,9 +64,6 @@ public class AuthServiceTests
     [Fact]
     public async Task CheckLogin_UnknownUser_ReturnsFalse()
     {
-        // arrange
-        _repository.GetByUsernameAsync("ghost").Returns((Account?)null);
-
         // act + assert
         Assert.False(await _service.CheckLoginAsync("ghost", "secret"));
     }
@@ -107,9 +110,6 @@ public class AuthServiceTests
     [Fact]
     public async Task Login_UnknownUser_ReturnsNullAndRecordsFailedLogin()
     {
-        // arrange
-        _repository.GetByUsernameAsync("ghost").Returns((Account?)null);
-
         // act
         var token = await _service.LoginAsync("ghost", "secret");
 

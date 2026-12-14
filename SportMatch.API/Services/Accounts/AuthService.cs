@@ -6,12 +6,12 @@ namespace SportMatch.API.Services.Accounts;
 
 public class AuthService : IAuthService
 {
-    private readonly IAccountRepository _accountRepository;
+    private readonly IRepository<Account> _accountRepository;
     private readonly ICryptService _cryptService;
     private readonly IInstrumentationSource _instrumentation;
     private readonly ILogger<AuthService> _logger;
 
-    public AuthService(IAccountRepository accountRepository, ICryptService cryptService,
+    public AuthService(IRepository<Account> accountRepository, ICryptService cryptService,
         IInstrumentationSource instrumentation, ILogger<AuthService> logger)
     {
         _accountRepository = accountRepository;
@@ -30,13 +30,13 @@ public class AuthService : IAuthService
 
     public async Task<bool> CheckLoginAsync(string username, string password)
     {
-        var account = await _accountRepository.GetByUsernameAsync(username);
+        var account = await FindByUsernameAsync(username);
         return VerifyPassword(account, password);
     }
 
     public async Task<string?> LoginAsync(string username, string password)
     {
-        var account = await _accountRepository.GetByUsernameAsync(username);
+        var account = await FindByUsernameAsync(username);
         if (account is null || !VerifyPassword(account, password))
         {
             _instrumentation.LoginFailed();
@@ -47,4 +47,8 @@ public class AuthService : IAuthService
         _logger.LogInformation("User {Username} logged in", username);
         return _cryptService.GenerateToken(account);
     }
+
+    // case-insensitive, the column is NOCASE
+    private Task<Account?> FindByUsernameAsync(string username) =>
+        _accountRepository.FirstOrDefaultAsync(account => account.Username == username);
 }
