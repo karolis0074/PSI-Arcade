@@ -29,24 +29,27 @@ jobs:
       - name: Integration tests
         run: dotnet test SportMatch.API.IntegrationTests --no-build --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory coverage/integration
 
-      - name: Coverage summary
-        run: |
-          echo "| Tests | Line coverage |" >> $GITHUB_STEP_SUMMARY
-          echo "| --- | --- |" >> $GITHUB_STEP_SUMMARY
-          for suite in unit integration; do
-            rate=$(sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' coverage/$suite/*/coverage.cobertura.xml)
-            percent=$(awk "BEGIN { printf \"%.1f\", $rate * 100 }")
-            echo "$suite: $percent%"
-            echo "| $suite | $percent% |" >> $GITHUB_STEP_SUMMARY
-          done
+      
+      - name: Unit coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5
+        with:
+          reports: coverage/unit/**/coverage.cobertura.xml
+          targetdir: coverage/report/unit
+          reporttypes: MarkdownSummaryGithub
+          title: Unit tests
+          customSettings: minimumCoverageThresholds:lineCoverage=80
 
-      # turn on once unit and integration coverage are both at least 80%
-      # - name: Check coverage is at least 80%
-      #   run: |
-      #     for suite in unit integration; do
-      #       rate=$(sed -n 's/.*<coverage line-rate="\([0-9.]*\)".*/\1/p' coverage/$suite/*/coverage.cobertura.xml)
-      #       awk "BEGIN { exit !($rate >= 0.80) }" || { echo "$suite coverage is below 80%"; exit 1; }
-      #     done
+      - name: Integration coverage report
+        uses: danielpalme/ReportGenerator-GitHub-Action@5
+        with:
+          reports: coverage/integration/**/coverage.cobertura.xml
+          targetdir: coverage/report/integration
+          reporttypes: MarkdownSummaryGithub
+          title: Integration tests
+          # customSettings: minimumCoverageThresholds:lineCoverage=80
+
+      - name: Coverage summary
+        run: cat coverage/report/unit/SummaryGithub.md coverage/report/integration/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
 
   frontend:
     runs-on: ubuntu-latest
