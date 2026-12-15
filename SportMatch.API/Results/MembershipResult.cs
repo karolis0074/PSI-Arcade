@@ -7,6 +7,7 @@ public enum MembershipResult
     GameStarted,
     AlreadyJoined,
     GameFull,
+    GameConfirmed,
     NotJoined,
     HostCannotLeave,
     NotHost,

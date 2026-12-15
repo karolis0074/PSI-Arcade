@@ -12,6 +12,7 @@ public class MembershipResultExtensionsTests
     [InlineData(MembershipResult.GameStarted, "Game has already started")]
     [InlineData(MembershipResult.AlreadyJoined, "User already joined this game")]
     [InlineData(MembershipResult.GameFull, "Game is full")]
+    [InlineData(MembershipResult.GameConfirmed, "Game is already confirmed")]
     [InlineData(MembershipResult.NotJoined, "User is not in this game")]
     [InlineData(MembershipResult.HostCannotLeave, "Host cannot leave the game")]
     [InlineData(MembershipResult.NotHost, "Only the host can kick players")]

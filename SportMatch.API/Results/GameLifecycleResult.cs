@@ -5,5 +5,6 @@ public enum GameLifecycleResult
     Success,
     GameNotFound,
     NotHost,
-    NotInProgress
+    NotInProgress,
+    CannotConfirm
 }

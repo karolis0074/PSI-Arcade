@@ -105,6 +105,21 @@ public class GameMembershipServiceTests
     }
 
     [Fact]
+    public async Task Join_GameIsConfirmed_ReturnsGameConfirmed()
+    {
+        // arrange
+        var game = AddGame(maxPlayers: 4);
+        game.Status = GameStatus.Confirmed;
+
+        // act
+        var result = await _service.JoinAsync(GameId, "jonas");
+
+        // assert
+        Assert.Equal(MembershipResult.GameConfirmed, result);
+        Assert.DoesNotContain("jonas", game.JoinedUsernames);
+    }
+
+    [Fact]
     public async Task Join_LastFreeSpot_AddsUserSavesAndGameBecomesFull()
     {
         // arrange

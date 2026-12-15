@@ -11,6 +11,7 @@ public class GameLifecycleResultExtensionsTests
     [InlineData(GameLifecycleResult.GameNotFound, "Game not found")]
     [InlineData(GameLifecycleResult.NotHost, "Only the host can end the game")]
     [InlineData(GameLifecycleResult.NotInProgress, "Game is not in progress")]
+    [InlineData(GameLifecycleResult.CannotConfirm, "Game has already started or is already confirmed")]
     public void ToMessage_ReturnsMessageForResult(GameLifecycleResult result, string expected)
     {
         // act

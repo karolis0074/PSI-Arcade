@@ -1,6 +1,7 @@
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
+using SportMatch.API.Utilities;
 
 namespace SportMatch.API.Services.Games;
 
@@ -21,8 +22,28 @@ public class GameStatisticsService : IGameStatisticsService
         statistics.TotalGames = games.Count;
         statistics.AveragePlayers = GetAveragePlayers(games);
         statistics.MostPopularFieldId = GetMostPopularFieldId(games);
+        statistics.MostPopularStartHour = GetMostPopularStartHour(games);
+        statistics.UniquePlayers = GetUniquePlayers(games);
 
         return statistics;
+    }
+
+    // hour when most games start, null when there are no games
+    private int? GetMostPopularStartHour(IReadOnlyList<Game> games)
+    {
+        return games
+            .GroupBy(game => LocalTime.HourOf(game.StartTime))
+            .OrderByDescending(group => group.Count())
+            .Select(group => (int?)group.Key)
+            .FirstOrDefault();
+    }
+
+    private int GetUniquePlayers(IReadOnlyList<Game> games)
+    {
+        return games
+            .SelectMany(game => game.JoinedUsernames)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Count();
     }
 
     // average number of joined players per game
