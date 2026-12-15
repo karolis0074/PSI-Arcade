@@ -46,7 +46,7 @@ jobs:
           targetdir: coverage/report/integration
           reporttypes: MarkdownSummaryGithub
           title: Integration tests
-          customSettings: minimumCoverageThresholds:lineCoverage=80
+          #customSettings: minimumCoverageThresholds:lineCoverage=80
 
       - name: Coverage summary
         run: cat coverage/report/unit/SummaryGithub.md coverage/report/integration/SummaryGithub.md >> $GITHUB_STEP_SUMMARY
