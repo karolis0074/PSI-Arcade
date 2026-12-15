@@ -85,4 +85,34 @@ public class GameStatisticsServiceTests
         // assert
         Assert.Equal(2, statistics.MostPopularFieldId);
     }
+
+    // 16:00 UTC is 18:00 in Lithuania in winter, 15:00 UTC is 18:00 in summer
+    [Fact]
+    public async Task GetOverview_WinterAndSummerGames_ReturnsMostPopularLithuanianHour()
+    {
+        // arrange
+        _games.Add(new Game { StartTime = new DateTime(2026, 1, 10, 16, 0, 0, DateTimeKind.Utc) });
+        _games.Add(new Game { StartTime = new DateTime(2026, 7, 10, 15, 0, 0, DateTimeKind.Utc) });
+        _games.Add(new Game { StartTime = new DateTime(2026, 1, 11, 10, 0, 0, DateTimeKind.Utc) });
+
+        // act
+        var statistics = await _service.GetOverviewAsync();
+
+        // assert
+        Assert.Equal(18, statistics.MostPopularStartHour);
+    }
+
+    [Fact]
+    public async Task GetOverview_SamePlayersInTwoGames_CountsThemOnce()
+    {
+        // arrange
+        AddGame(fieldId: 1, players: 2);
+        AddGame(fieldId: 2, players: 3);
+
+        // act
+        var statistics = await _service.GetOverviewAsync();
+
+        // assert
+        Assert.Equal(3, statistics.UniquePlayers);
+    }
 }

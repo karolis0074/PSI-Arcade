@@ -1,235 +1,174 @@
-# Football Game Organizer
+# SportMatch
 
-## Projekto aprašymas
+Internetinė platforma mėgėjiškų sporto žaidimų organizavimui: nuo aikštelės pasirinkimo ir žaidimo sukūrimo iki žaidėjų registracijos, žaidimo patvirtinimo ir statistikos.
 
-„Football Game Organizer“ – tai internetinė platforma, skirta mėgėjų futbolo žaidimų organizavimui.
+Sistema automatizuoja organizavimo procesą: tikrina laisvas vietas, valdo žaidimo būsenas, rekomenduoja tinkamus žaidimus ir kaupia statistiką. Ji nėra susieta su viena sporto šaka, nes aikštelės ir žaidimai aprašomi pagal tipą.
 
-Sistema leidžia vartotojams rasti tinkamus futbolo žaidimus, pasirinkti aikštelę, sukurti naują žaidimą ir prisijungti prie kitų vartotojų organizuojamų žaidimų.
+## Turinys
 
-Pagrindinis sistemos tikslas – automatizuoti žaidimo organizavimo procesą: nuo aikštelės ir žaidimo pasirinkimo iki žaidėjų registracijos, vietų tikrinimo, žaidimo patvirtinimo bei statistikos atnaujinimo.
+- [Funkcijos](#funkcijos)
+- [Žaidimo gyvavimo ciklas](#žaidimo-gyvavimo-ciklas)
+- [Architektūra](#architektūra)
+- [Duomenų modelis](#duomenų-modelis)
+- [Paleidimas](#paleidimas)
+- [Projekto struktūra](#projekto-struktūra)
+- [Komanda](#komanda)
 
-## Pagrindinės funkcijos
+## Funkcijos
 
-### 1. Vartotojo paskyra
+**Vartotojo paskyra**
+Registracija, prisijungimas, profilio valdymas, dalyvautų žaidimų istorija ir asmeninė statistika.
 
-* Registracija ir prisijungimas.
-* Profilio informacijos valdymas.
-* Dalyvautų žaidimų istorija.
-* Asmeninės statistikos peržiūra.
+**Aikštelių katalogas ir paieška**
+Kiekviena aikštelė turi adresą, vietovę, tipą, talpą, naudojimo statistiką ir vartotojų įvertinimus. Aikšteles galima filtruoti pagal miestą, rajoną, aikštelės tipą ir žaidėjų skaičių; sistema pateikia tinkamiausias pagal pasirinktus kriterijus.
 
-### 2. Futbolo aikštelių katalogas
+**Žaidimo sukūrimas**
+Vartotojas sukuria žaidimą nurodydamas aikštelę, datą, pradžios laiką ir maksimalų žaidėjų skaičių. Sistema patikrina, ar aikštelė ir laikas yra laisvi.
 
-* Aikštelių informacija.
-* Adresas ir vietovė.
-* Aikštelės tipas ir talpa.
-* Aikštelės naudojimo statistika.
-* Vartotojų įvertinimai.
+**Dalyvavimas žaidime**
+Vartotojas gali prisijungti prie atviro žaidimo arba iš jo pasitraukti. Maksimalus žaidėjų skaičius negali būti viršytas, o dalyvių sąrašas atnaujinamas automatiškai. Pasitraukus žaidėjui, vieta vėl tampa laisva.
 
-### 3. Aikštelių paieška
+**Užpildymo valdymas**
+Žaidimo užpildymas nuolat tikrinamas ir atsispindi jo būsenoje:
 
-Vartotojas gali ieškoti aikštelių pagal:
+| Žaidėjai | Būsena        |
+| -------- | ------------- |
+| 5 / 10   | `Open`        |
+| 8 / 10   | `Almost Full` |
+| 10 / 10  | `Full`        |
 
-* Miestą.
-* Rajoną.
-* Aikštelės tipą.
-* Žaidėjų skaičių.
+Užsipildžius žaidimui, nauji žaidėjai prisijungti negali.
 
-Sistema gali pateikti tinkamiausias aikšteles pagal vartotojo pasirinktus kriterijus.
+**Rekomendacijos**
+Žaidimams apskaičiuojamas rekomendacijos balas pagal vietovę, datą ir laiką, laisvų vietų skaičių, žaidimo populiarumą ir ankstesnius vartotojo pasirinkimus.
 
-### 4. Žaidimo sukūrimas
+**Statistika**
+Kaupiamas žaidimų skaičius, vidutinis žaidėjų skaičius, populiariausios aikštelės ir žaidimo laikai bei vartotojo dalyvavimo statistika. Ji taip pat naudojama rekomendacijoms.
 
-Vartotojas gali sukurti naują futbolo žaidimą nurodydamas:
+**Istorija ir įvertinimai**
+Po žaidimo vartotojai gali peržiūrėti savo žaidimų istoriją, įvertinti aikštelę, matyti kitų vartotojų įvertinimus ir bendrą aikštelės įvertinimą. Užbaigto žaidimo duomenys atnaujina statistiką.
 
-* Aikštelę.
-* Datą.
-* Pradžios laiką.
-* Maksimalų žaidėjų skaičių.
+## Žaidimo gyvavimo ciklas
 
-Sistema patikrina, ar pasirinkta aikštelė ir laikas gali būti panaudoti naujam žaidimui.
+```mermaid
+stateDiagram-v2
+    [*] --> Open
+    Open --> AlmostFull
+    AlmostFull --> Full
+    Full --> Confirmed
+    Confirmed --> InProgress
+    InProgress --> Completed
+    Completed --> [*]
 
-### 5. Prisijungimas prie žaidimo
-
-* Vartotojas gali prisijungti prie atviro žaidimo.
-* Vartotojas gali iš jo pasitraukti.
-* Sistema neleidžia viršyti maksimalaus žaidėjų skaičiaus.
-* Dalyvių sąrašas atnaujinamas automatiškai.
-
-### 6. Žaidėjų skaičiaus ir vietų valdymas
-
-Sistema nuolat tikrina žaidimo užpildymą.
-
-Pavyzdžiui:
-
-```text
-5 / 10 žaidėjų → Open
-8 / 10 žaidėjų → Almost Full
-10 / 10 žaidėjų → Full
+    AlmostFull: Almost Full
+    InProgress: In Progress
 ```
 
-Kai žaidimas užsipildo, nauji žaidėjai nebegali prisijungti.
+Būsena keičiama automatiškai pagal žaidėjų skaičių, žaidimo pradžios laiką ir užbaigimą. Neleistinus perėjimus blokuoja backend.
 
-Jeigu žaidėjas pasitraukia, laisva vieta vėl tampa prieinama.
+Pilnas procesas:
 
-### 7. Žaidimo būsenų valdymas
+1. Aikštelės pasirinkimas
+2. Žaidimo sukūrimas
+3. Žaidėjų registracija ir vietų tikrinimas
+4. Būsenos atnaujinimas ir žaidimo patvirtinimas
+5. Žaidimo pradžia ir užbaigimas
+6. Statistikos atnaujinimas
+7. Aikštelės įvertinimas
 
-Žaidimas turi gyvavimo ciklą:
+## Architektūra
 
-```text
-Open
-  ↓
-Almost Full
-  ↓
-Full
-  ↓
-Confirmed
-  ↓
-In Progress
-  ↓
-Completed
+| Sluoksnis       | Technologijos                                       |
+| --------------- | --------------------------------------------------- |
+| Frontend        | React 18, Vite                                      |
+| Backend         | ASP.NET Core (.NET 9), REST API                     |
+| Autentifikacija | JWT                                                 |
+| Duomenų bazė    | SQLite per Entity Framework Core                    |
+| Testai          | xUnit                                               |
+
+Verslo logika yra backend dalyje, o frontend naudojamas duomenims rodyti ir vartotojo veiksmams perduoti. Backend atsakingas už:
+
+- žaidimų kūrimo validaciją ir aikštelių bei laikų tikrinimą;
+- žaidėjų registracijos kontrolę ir maksimalaus žaidėjų skaičiaus užtikrinimą;
+- žaidimų būsenų valdymą;
+- rekomendacijų balo ir statistikos skaičiavimą;
+- įvertinimų valdymą.
+
+### Foniniai procesai
+
+Ne visi procesai vykdomi pagal vartotojo užklausą. `BackgroundService` periodiškai:
+
+- tikrina artėjančių žaidimų pradžios laiką ir keičia jų būsenas;
+- uždaro registraciją prasidėjus žaidimui;
+- pažymi pasibaigusius žaidimus ir paleidžia jų statistikos atnaujinimą.
+
+## Duomenų modelis
+
+| Lentelė       | Paskirtis                              |
+| ------------- | -------------------------------------- |
+| `Users`       | Vartotojai                             |
+| `SportFields` | Sporto aikštelės                       |
+| `Games`       | Organizuojami žaidimai                 |
+| `GamePlayers` | Vartotojų dalyvavimas žaidimuose       |
+| `GameResults` | Užbaigtų žaidimų rezultatai            |
+| `Ratings`     | Aikštelių įvertinimai                  |
+| `Statistics`  | Apskaičiuota žaidimų ir vartotojų statistika |
+
+## Paleidimas
+
+### Reikalavimai
+
+- [.NET 9 SDK](https://dotnet.microsoft.com/download)
+- [Node.js](https://nodejs.org/) ir npm
+
+### Backend
+
+Backend pasirašo JWT žetonus, todėl prieš pirmą paleidimą reikia nustatyti lokalius `user-secrets` (raktas turi būti bent 32 simbolių):
+
+```bash
+cd SportMatch.API
+dotnet user-secrets set "Jwt:Key" "<bent-32-simbolių-raktas>"
+dotnet user-secrets set "Jwt:Issuer" "SportMatch.API"
 ```
 
-Sistema automatiškai keičia būseną pagal:
+Be šių reikšmių visos užklausos grąžina `500`. Išsamiau: [SportMatch.API/README-jwt-setup.md](SportMatch.API/README-jwt-setup.md).
 
-* Žaidėjų skaičių.
-* Žaidimo pradžios laiką.
-* Žaidimo užbaigimą.
+Paleidimas (`http://localhost:5108`):
 
-Neleistini būsenų pakeitimai turi būti blokuojami backend dalyje.
-
-### 8. Žaidimų rekomendacijos
-
-Sistema gali atrinkti vartotojui tinkamiausius žaidimus pagal:
-
-* Vietovę.
-* Datą ir laiką.
-* Laisvų vietų skaičių.
-* Žaidimo populiarumą.
-* Ankstesnius vartotojo pasirinkimus.
-
-Žaidimams gali būti apskaičiuojamas rekomendacijos balas, pagal kurį jie pateikiami vartotojui.
-
-### 9. Žaidimų statistika
-
-Sistema kaupia ir apskaičiuoja:
-
-* Žaidimų skaičių.
-* Vidutinį žaidėjų skaičių.
-* Populiariausias aikšteles.
-* Populiariausius žaidimo laikus.
-* Vartotojo dalyvavimo statistiką.
-
-Statistika gali būti naudojama ir rekomendacijų sistemoje.
-
-### 10. Žaidimų istorija ir įvertinimai
-
-Po žaidimo vartotojai gali:
-
-* Peržiūrėti savo žaidimų istoriją.
-* Įvertinti futbolo aikštelę.
-* Peržiūrėti kitų vartotojų įvertinimus.
-* Matyti bendrą aikštelės įvertinimą.
-
-Užbaigto žaidimo duomenys naudojami statistikai atnaujinti.
-
-## Pagrindinis sistemos procesas
-
-```text
-Aikštelės pasirinkimas
-        ↓
-Žaidimo sukūrimas
-        ↓
-Žaidėjų registracija
-        ↓
-Vietų tikrinimas
-        ↓
-Žaidimo statuso atnaujinimas
-        ↓
-Žaidimo patvirtinimas
-        ↓
-Žaidimo pradžia
-        ↓
-Žaidimo užbaigimas
-        ↓
-Statistikos atnaujinimas
-        ↓
-Aikštelės įvertinimas
+```bash
+dotnet run --launch-profile http
 ```
 
-## Automatiniai procesai
+### Frontend
 
-Kad sistema nebūtų paremta vien tik paprastomis CRUD operacijomis, dalis procesų bus atliekama automatiškai.
-
-`BackgroundService` periodiškai gali:
-
-* Tikrinti artėjančių žaidimų laiką.
-* Keisti žaidimų būsenas.
-* Uždaryti registraciją prasidėjus žaidimui.
-* Pažymėti pasibaigusius žaidimus.
-* Paleisti užbaigto žaidimo statistikos atnaujinimą.
-
-Backend bus atsakingas už:
-
-* Žaidimų kūrimo validaciją.
-* Aikštelių ir laikų tikrinimą.
-* Žaidėjų registracijos kontrolę.
-* Maksimalaus žaidėjų skaičiaus užtikrinimą.
-* Žaidimų būsenų valdymą.
-* Rekomendacijų balo apskaičiavimą.
-* Statistikos skaičiavimą.
-* Įvertinimų valdymą.
-* Automatinius foninius procesus.
-
-React frontend dalis daugiausia bus naudojama duomenų atvaizdavimui ir vartotojo veiksmams, o pagrindinė logika bus atliekama backend'e.
-
-## Duomenų bazė
-
-Pagrindinės duomenų bazės lentelės:
-
-```text
-Users
-  ↓
-Games ← FootballFields
-  ↓
-GamePlayers
-  ↓
-GameResults
-  ↓
-Statistics
-
-FootballFields
-  ↓
-Ratings
+```bash
+cd Frontend
+npm install
+npm run dev
 ```
 
-### Pagrindiniai objektai
+Programa pasiekiama adresu http://localhost:5173. Užklausos į `/api/*` per Vite proxy nukreipiamos į backend. Daugiau informacijos: [Frontend/README.md](Frontend/README.md).
 
-* `Users` – vartotojai.
-* `FootballFields` – futbolo aikštelės.
-* `Games` – organizuojami žaidimai.
-* `GamePlayers` – vartotojų dalyvavimas žaidimuose.
-* `GameResults` – užbaigtų žaidimų rezultatai.
-* `Ratings` – aikštelių įvertinimai.
-* `Statistics` – apskaičiuota žaidimų ir vartotojų statistika.
+### Testai
 
-## Projekto rezultatas
+```bash
+dotnet test SportMatch.API.Tests
+```
 
-Galutinis produktas leis vartotojui:
+## Projekto struktūra
 
-1. Susikurti paskyrą.
-2. Rasti tinkamą futbolo aikštelę.
-3. Sukurti futbolo žaidimą.
-4. Pakviesti arba priimti kitus žaidėjus.
-5. Matyti laisvų vietų skaičių.
-6. Automatiškai valdyti žaidimo būseną.
-7. Rasti rekomenduojamus žaidimus.
-8. Užbaigti žaidimą ir išsaugoti jo rezultatą.
-9. Kaupti žaidimų statistiką.
-10. Įvertinti aikštelę ir peržiūrėti savo žaidimų istoriją.
+```text
+.
+├── SportMatch.API/         ASP.NET Core API (kontroleriai, servisai, repozitorijos, modeliai)
+├── SportMatch.API.Tests/   xUnit testai
+├── Frontend/               React + Vite klientas
+└── PSI-Arcade.sln
+```
 
- ## Projekto komanda 
- * Lukas Kriaučiūnas
- * Karolis Čiburas
- * Armandas Kiaunė
- * Džiugas Arcimavičius
- * Tautvydas Danilevičius
+## Komanda
 
+- Lukas Kriaučiūnas
+- Karolis Čiburas
+- Armandas Kiaunė
+- Džiugas Arcimavičius
+- Tautvydas Danilevičius

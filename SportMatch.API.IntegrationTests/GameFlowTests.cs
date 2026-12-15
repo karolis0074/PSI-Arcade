@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.DataTransferObjects.Responses;
@@ -9,21 +8,6 @@ namespace SportMatch.API.IntegrationTests;
 
 public class GameFlowTests
 {
-    private record LoginResponse(string Token);
-
-    // registers a user and sends their token with every next request
-    private static async Task RegisterAndLoginAsync(HttpClient client, string username)
-    {
-        var register = await client.PostAsJsonAsync("/accounts", new RegisterRequest(username, "password123"));
-        register.EnsureSuccessStatusCode();
-
-        var login = await client.PostAsJsonAsync("/accounts/login", new LoginRequest(username, "password123"));
-        login.EnsureSuccessStatusCode();
-
-        var body = await login.Content.ReadFromJsonAsync<LoginResponse>();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", body!.Token);
-    }
-
     [Fact]
     public async Task GameAndAccountFlow_SecondPlayer_WorksEndToEnd()
     {
@@ -31,8 +15,8 @@ public class GameFlowTests
         await using var factory = new SportMatchFactory();
         var host = factory.CreateClient();
         var player = factory.CreateClient();
-        await RegisterAndLoginAsync(host, "host");
-        await RegisterAndLoginAsync(player, "player");
+        await AuthHelper.RegisterAndLoginAsync(host, "host");
+        await AuthHelper.RegisterAndLoginAsync(player, "player");
 
         // field 1 comes from sportfields.json, the host is joined automatically
         var create = await host.PostAsJsonAsync("/games", new CreateGameRequest(1, DateTime.UtcNow.AddDays(1), 2));

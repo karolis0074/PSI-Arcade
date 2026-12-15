@@ -1,0 +1,17 @@
+# emails the alerts that Prometheus fires (alerts.yml), see README.md in this folder
+route:
+  receiver: email
+  group_by: ["alertname"]
+  group_wait: 10s       # alerts that fire together come in one email
+  group_interval: 1m
+  repeat_interval: 1h   # resend while an alert keeps firing
+
+receivers:
+  - name: email
+    email_configs:
+      - to: tejic92198@meetincome.com   # temporary email address
+        from: sportmatch.alerts@gmail.com
+        smarthost: smtp.gmail.com:587
+        auth_username: sportmatch.alerts@gmail.com
+        auth_password_file: /etc/alertmanager/smtp_password   # Gmail app password, not in git
+        send_resolved: true

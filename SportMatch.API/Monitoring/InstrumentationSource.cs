@@ -10,9 +10,12 @@ public sealed class InstrumentationSource : IInstrumentationSource, IDisposable
     private readonly Counter<long> _gamesCreated;
     private readonly Counter<long> _failedLogins;
     private readonly Histogram<int> _gameSize;
+    private readonly IDatabaseStatus _databaseStatus;
 
-    public InstrumentationSource(IActiveUserTracker activeUserTracker)
+    public InstrumentationSource(IActiveUserTracker activeUserTracker, IDatabaseStatus databaseStatus)
     {
+        _databaseStatus = databaseStatus;
+
         string? version = typeof(InstrumentationSource).Assembly.GetName().Version?.ToString();
         _meter = new Meter(MeterName, version);
 
@@ -36,6 +39,21 @@ public sealed class InstrumentationSource : IInstrumentationSource, IDisposable
             "sportmatch.active_users",
             activeUserTracker.GetActiveUserCount,
             description: "Users active in the last 5 minutes");
+
+        // gauge: result of the last database health check
+        _meter.CreateObservableGauge(
+            "sportmatch.database.up",
+            ObserveDatabaseUp,
+            description: "1 when the database is reachable, 0 when not");
+    }
+
+    private IEnumerable<Measurement<int>> ObserveDatabaseUp()
+    {
+        // no health check has run yet
+        if (_databaseStatus.IsDatabaseUp is not bool isUp)
+            return Array.Empty<Measurement<int>>();
+
+        return new[] { new Measurement<int>(isUp ? 1 : 0) };
     }
 
     public void GameCreated(int maxPlayers)

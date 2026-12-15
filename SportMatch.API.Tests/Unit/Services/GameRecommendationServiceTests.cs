@@ -1,5 +1,6 @@
 using NSubstitute;
 using SportMatch.API.Common;
+using SportMatch.API.Data;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
 using SportMatch.API.Services.Games;
@@ -87,6 +88,17 @@ public class GameRecommendationServiceTests
     {
         AddField(1);
         AddGame(1, maxPlayers: 2, players: new[] { "petras" });
+
+        var result = await _service.GetRecommendedAsync(User);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public async Task GetRecommended_GameIsConfirmed_IsNotRecommended()
+    {
+        AddField(1);
+        AddGame(1).Status = GameStatus.Confirmed;
 
         var result = await _service.GetRecommendedAsync(User);
 
@@ -215,6 +227,24 @@ public class GameRecommendationServiceTests
         AddGame(3, hoursFromNow: -24, players: new[] { User });
         AddGame(1);
         AddGame(2);
+
+        var result = await _service.GetRecommendedAsync(User);
+
+        Assert.Equal(new[] { 2, 1 }, result.Select(r => r.Game.FootballFieldId));
+    }
+
+    [Fact]
+    public async Task GetRecommended_GameAtMorePopularHourComesFirst()
+    {
+        AddField(1);
+        AddField(2);
+        AddField(3);
+        // past games that started one hour later in the day than "now"
+        AddGame(3, hoursFromNow: -23);
+        AddGame(3, hoursFromNow: -47);
+        AddGame(3, hoursFromNow: -71);
+        AddGame(1, hoursFromNow: 24);
+        AddGame(2, hoursFromNow: 25);
 
         var result = await _service.GetRecommendedAsync(User);
 

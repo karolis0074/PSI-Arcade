@@ -1,4 +1,5 @@
 using SportMatch.API.Common;
+using SportMatch.API.Data;
 using SportMatch.API.DataTransferObjects.Responses;
 using SportMatch.API.Models;
 using SportMatch.API.Repositories;
@@ -47,6 +48,8 @@ public class GameMembershipService : IGameMembershipService
             return MembershipResult.GameStarted;
         if (game.JoinedUsernames.Contains(username, StringComparer.OrdinalIgnoreCase))
             return MembershipResult.AlreadyJoined;
+        if (game.Status == GameStatus.Confirmed)
+            return MembershipResult.GameConfirmed;
         if (GetFreeSpots(game) <= 0)
             return MembershipResult.GameFull;
 
