@@ -118,13 +118,9 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--label);
-  color: var(--surface);
+  height: 26px;
+  width: auto;
+  display: block;
 }
 
 .nav { display: flex; gap: 4px; flex: 1; }
@@ -494,6 +490,9 @@ input[type='date'].input, input[type='time'].input { font-variant-numeric: tabul
   gap: 12px;
 }
 .panel-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.selected-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.selected-field-name { font-size: 17px; font-weight: 600; letter-spacing: -0.02em; overflow-wrap: break-word; }
+.selected-field .field-hint { padding-left: 0; }
 
 .form { display: flex; flex-direction: column; gap: 16px; }
 .form-section .group-title { padding-left: 4px; }
