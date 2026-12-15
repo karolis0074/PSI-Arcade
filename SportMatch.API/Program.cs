@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
@@ -56,9 +58,22 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
 });
 builder.Services.AddAuthorization();
 
-// connection string comes from appsettings.json instead of being hardcoded
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
+// connection string comes from appsettings.json instead of being hardcoded.
+// on the server it points to a folder that survives restarts and deploys (see DEPLOY.md)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var databaseFolder = Path.GetDirectoryName(new SqliteConnectionStringBuilder(connectionString ?? "").DataSource);
+if (!string.IsNullOrEmpty(databaseFolder))
+    Directory.CreateDirectory(databaseFolder);   // SQLite creates the file but not the folder
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
+
+// behind Azure's proxy the app gets plain http, the original scheme comes in X-Forwarded-Proto
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 // repositories (scoped: a new one for every request, together with its own DbContext)
 builder.Services.AddScoped<ISportFieldRepository, SportFieldRepository>();
@@ -128,6 +143,11 @@ try
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
 
+    // the server keeps the database on a network drive, where SQLite's default WAL mode is not safe,
+    // so there it is switched to the classic journal with "Database:JournalMode": "DELETE"
+    if (builder.Configuration["Database:JournalMode"] == "DELETE")
+        await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=DELETE;");
+
     // SeedIfEmptyAsync() can throw SportFieldDataException
     var sportFields = scope.ServiceProvider.GetRequiredService<ISportFieldRepository>();
     await sportFields.SeedIfEmptyAsync();
@@ -146,11 +166,26 @@ if (app.Environment.IsDevelopment())
 // create it at startup, otherwise the active-users gauge only appears after the first game is created
 app.Services.GetRequiredService<IInstrumentationSource>();
 
+app.UseForwardedHeaders();
+
 // in development the http profile has no https port, so redirecting only logs a warning;
 // outside development requests are still redirected to https
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
+}
+
+// the frontend calls the API as /api/..., in development the Vite proxy removes the prefix,
+// on the server this does it. Requests without /api (tests, .http files) keep working
+app.UsePathBase("/api");
+app.UseRouting();   // has to come after UsePathBase
+
+// on the server the built frontend is in wwwroot and the API serves it too, so it's all one address
+var servesFrontend = File.Exists(Path.Combine(app.Environment.WebRootPath ?? "", "index.html"));
+if (servesFrontend)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
 }
 
 app.UseAuthentication();
@@ -170,6 +205,10 @@ app.MapHealthChecks("/health/ready", new HealthCheckOptions
     Predicate = check => check.Tags.Contains("ready"),
     ResponseWriter = HealthCheckResponseWriter.WriteAsync
 });
+
+// any other address that isn't an API endpoint or a file gets the frontend
+if (servesFrontend)
+    app.MapFallbackToFile("index.html");
 
 await app.RunAsync();
 

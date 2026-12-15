@@ -48,3 +48,7 @@ Thumbs.db
 app.db
 app.db-shm
 app.db-wal
+# Azure deploy (deploy.ps1)
+SportMatch.API/wwwroot/
+publish/
+sportmatch.zip
