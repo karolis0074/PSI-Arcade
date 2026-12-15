@@ -1,22 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using SportMatch.API.DataTransferObjects.Requests;
 using SportMatch.API.DataTransferObjects.Responses;
-using SportMatch.API.Models;
 
 namespace SportMatch.API.IntegrationTests;
 
 public class RecommendationsTests
 {
-    private static async Task<Game> CreateGameAsync(HttpClient client, int fieldId, DateTime startTime, int maxPlayers)
-    {
-        var response = await client.PostAsJsonAsync("/games", new CreateGameRequest(fieldId, startTime, maxPlayers));
-        response.EnsureSuccessStatusCode();
-
-        var game = await response.Content.ReadFromJsonAsync<Game>();
-        return game!;
-    }
-
     [Fact]
     public async Task GetRecommended_NotLoggedIn_Returns401()
     {
@@ -63,8 +52,8 @@ public class RecommendationsTests
 
         // field 29 is about 14 km away from field 1
         var startTime = DateTime.UtcNow.AddDays(1);
-        await CreateGameAsync(host, 29, startTime, 4);
-        await CreateGameAsync(host, 1, startTime, 4);
+        await GameHelper.CreateGameAsync(host, 29, startTime, 4);
+        await GameHelper.CreateGameAsync(host, 1, startTime, 4);
 
         // player stands right at field 1
         var games = await player.GetFromJsonAsync<List<RecommendedGame>>("/games/recommended?lat=54.7385459&lng=25.2377033");
@@ -88,9 +77,9 @@ public class RecommendationsTests
 
         // a day apart, because the same field can't have two games at the same time
         var startTime = DateTime.UtcNow.AddDays(1);
-        var fullGame = await CreateGameAsync(host, 1, startTime, 2);
-        var joinedGame = await CreateGameAsync(host, 1, startTime.AddDays(1), 4);
-        var openGame = await CreateGameAsync(host, 1, startTime.AddDays(2), 4);
+        var fullGame = await GameHelper.CreateGameAsync(host, 1, startTime, 2);
+        var joinedGame = await GameHelper.CreateGameAsync(host, 1, startTime.AddDays(1), 4);
+        var openGame = await GameHelper.CreateGameAsync(host, 1, startTime.AddDays(2), 4);
         var otherJoin = await otherPlayer.PostAsync($"/games/{fullGame.Id}/players", null);
         otherJoin.EnsureSuccessStatusCode();
         var playerJoin = await player.PostAsync($"/games/{joinedGame.Id}/players", null);
