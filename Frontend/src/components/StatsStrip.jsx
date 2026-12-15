@@ -23,6 +23,8 @@ export default function StatsStrip({ upcoming }) {
 
   const average = stats ? Number(stats.averagePlayers).toLocaleString('lt-LT', { maximumFractionDigits: 1 }) : null;
   const popular = stats?.mostPopularFieldId != null ? byId.get(stats.mostPopularFieldId)?.name : null;
+  // valanda jau Lietuvos laiku (backend'as skaiciuoja pagal Europe/Vilnius)
+  const popularHour = stats?.mostPopularStartHour != null ? `${String(stats.mostPopularStartHour).padStart(2, '0')}:00` : null;
 
   return (
     <div className="stats stats-overview">
@@ -38,8 +40,16 @@ export default function StatsStrip({ upcoming }) {
         <span className="stat-label">Būsimų žaidimų</span>
       </div>
       <div className="stat">
+        <span className="stat-value">{stats?.uniquePlayers ?? '–'}</span>
+        <span className="stat-label">Skirtingų žaidėjų</span>
+      </div>
+      <div className="stat">
         <span className="stat-value">{average ?? '–'}</span>
         <span className="stat-label">Vid. žaidėjų</span>
+      </div>
+      <div className="stat">
+        <span className="stat-value">{popularHour ?? '–'}</span>
+        <span className="stat-label">Populiariausias laikas</span>
       </div>
       <div className="stat">
         <span className="stat-value stat-text" title={popular ?? undefined}>

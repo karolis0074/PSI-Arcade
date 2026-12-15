@@ -1,4 +1,4 @@
-import { fmtDay, fmtMonth, fmtRelative, fmtTime, gameTypeLabel, parseDate } from '../format.js';
+import { effectiveStatus, fmtDay, fmtMonth, fmtRelative, fmtTime, gameTypeLabel, parseDate } from '../format.js';
 import { Capacity, StatusPill } from './ui.jsx';
 import { IconChevronRight } from './Icons.jsx';
 
@@ -21,7 +21,7 @@ export default function GameCard({ game, field }) {
           <span className="eyebrow">
             {fmtRelative(start)}, {fmtTime(start)}
           </span>
-          <StatusPill status={game.status} />
+          <StatusPill status={effectiveStatus(game)} />
         </div>
         <h3 className="game-card-title">{title}</h3>
         <p className="game-card-meta">{meta}</p>

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { accounts, games as gamesApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { initials, isParticipant, parseDate, sameUser } from '../format.js';
+import { isParticipant, parseDate, sameUser } from '../format.js';
+import ProfilePhoto from '../components/ProfilePhoto.jsx';
 import { Button, Group, Row, TextField } from '../components/ui.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { navigate } from '../router.js';
@@ -38,7 +39,7 @@ export default function ProfilePage() {
   return (
     <div className="page page-narrow">
       <div className="profile-head">
-        <span className="avatar avatar-lg">{initials(user.username)}</span>
+        <ProfilePhoto username={user.username} />
         <h1 className="title">{user.username}</h1>
       </div>
 

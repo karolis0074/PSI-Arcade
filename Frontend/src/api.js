@@ -60,6 +60,16 @@ const BACKEND_MESSAGES = {
   'Host cannot be kicked': 'Šeimininko išmesti negalima.',
   'Invalid location': 'Neteisinga vieta.',
   'Both lat and lng are required': 'Neteisinga vieta.',
+  'Image is empty': 'Nuotrauka tuščia.',
+  'Image is too large': 'Nuotrauka per didelė.',
+  'File is not a JPEG, PNG or WebP image': 'Šis failas nėra nuotrauka.',
+  'Only players of this game can use its chat': 'Pokalbį mato tik žaidimo dalyviai.',
+  'Message must be 1-500 characters long': 'Žinutė turi būti 1–500 simbolių.',
+  'Game is already confirmed': 'Žaidimas jau patvirtintas – naujų žaidėjų nebepriima.',
+  'The field is already taken at this time': 'Aikštelė tuo metu jau užimta kito žaidimo.',
+  'Game is not in progress': 'Žaidimas šiuo metu nevyksta.',
+  'Game has already started or is already confirmed': 'Žaidimas jau prasidėjo arba jau patvirtintas.',
+  'Only the host can end the game': 'Žaidimą baigti gali tik šeimininkas.',
 };
 
 // isvercia backend pranesimus su kintama dalimi (pvz. aikstes talpa)
@@ -104,7 +114,8 @@ function sessionExpired() {
 }
 
 // pagrindine funkcija: siuncia uzklausa i backend ir grazina atsakymo duomenis
-async function request(path, { method = 'GET', body, query, auth = false, messages = {} } = {}) {
+// form: FormData (pvz. nuotraukai), tada Content-Type nustato pats narsykle
+async function request(path, { method = 'GET', body, form, query, auth = false, messages = {} } = {}) {
   if (auth && isTokenExpired(token)) throw sessionExpired();
 
   let url = BASE + path;
@@ -125,7 +136,7 @@ async function request(path, { method = 'GET', body, query, auth = false, messag
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(auth ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: form ?? (body ? JSON.stringify(body) : undefined),
     });
   } catch {
     throw new ApiError(0, null);
@@ -166,7 +177,22 @@ export const accounts = {
     }),
   // istrina prisijungusio vartotojo paskyra
   remove: () => request('/accounts/me', { method: 'DELETE', auth: true }),
+  // kurie vartotojai turi profilio nuotrauka ir jos versija
+  avatars: () => request('/accounts/avatars'),
+  // ikelia nauja profilio nuotrauka (Blob)
+  uploadAvatar: (blob) => {
+    const form = new FormData();
+    form.append('file', blob, 'avatar.jpg');
+    return request('/accounts/me/avatar', { method: 'PUT', form, auth: true });
+  },
+  // pasalina profilio nuotrauka
+  removeAvatar: () => request('/accounts/me/avatar', { method: 'DELETE', auth: true }),
 };
+
+// nuotraukos adresas <img> zymei, versija leidzia narsyklei ja laikyti kesuoje
+export function avatarUrl(username, version) {
+  return `${BASE}/accounts/${encodeURIComponent(username)}/avatar?v=${version}`;
+}
 
 // zaidimu endpointai (/games)
 export const games = {
@@ -202,6 +228,24 @@ export const games = {
       method: 'DELETE',
       auth: true,
       messages: { 403: 'Išmesti žaidėjus gali tik šeimininkas.' },
+    }),
+  // zaidimo pokalbio zinutes, after = paskutines jau turimos zinutes id
+  messages: (id, after = 0) => request(`/games/${id}/messages`, { query: { after: after || undefined }, auth: true }),
+  // issiuncia zinute i zaidimo pokalbi
+  sendMessage: (id, text) => request(`/games/${id}/messages`, { method: 'POST', body: { text }, auth: true }),
+  // seimininkas uzdaro zaidima naujiems zaidejams
+  confirm: (id) =>
+    request(`/games/${id}/confirm`, {
+      method: 'POST',
+      auth: true,
+      messages: { 403: 'Patvirtinti žaidimą gali tik šeimininkas.' },
+    }),
+  // seimininkas baigia vykstanti zaidima
+  end: (id) =>
+    request(`/games/${id}/end`, {
+      method: 'POST',
+      auth: true,
+      messages: { 403: 'Baigti žaidimą gali tik šeimininkas.' },
     }),
 };
 

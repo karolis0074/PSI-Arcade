@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { games as gamesApi } from '../api.js';
 import { useAuth } from '../auth.jsx';
-import { isParticipant, parseDate, statusKey } from '../format.js';
+import { effectiveStatus, isParticipant, parseDate, statusKey } from '../format.js';
 import { useFields } from '../useFields.js';
 import GameCard from '../components/GameCard.jsx';
 import StatsStrip from '../components/StatsStrip.jsx';
@@ -16,8 +16,11 @@ const OPTIONS = [
   { value: 'mine', label: 'Mano' },
 ];
 
-// ar zaidimas dar nepraejo
+// ar zaidimas dar neprasidejo
 const isUpcoming = (g, now) => parseDate(g.startTime) > now && statusKey(g.status) !== 'Completed';
+
+// ar zaidimas dar nesibaige (buses arba vykstantis dabar)
+const isActive = (g, now) => effectiveStatus(g, now) !== 'Completed';
 
 // bando gauti vartotojo vieta; jei nesutinka ar nepavyksta - grazina null
 function getLocation() {
@@ -79,7 +82,8 @@ export default function GamesPage() {
     if (!list) return null;
     const now = Date.now();
     return list
-      .filter((g) => isUpcoming(g, now) && isParticipant(g, user?.username))
+      // vykstantys zaidimai irgi rodomi, kad seimininkas galetu juos baigti
+      .filter((g) => isActive(g, now) && isParticipant(g, user?.username))
       .sort((a, b) => parseDate(a.startTime) - parseDate(b.startTime));
   }, [list, user]);
 

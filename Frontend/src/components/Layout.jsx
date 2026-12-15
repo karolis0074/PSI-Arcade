@@ -1,5 +1,5 @@
 import { useAuth } from '../auth.jsx';
-import { initials } from '../format.js';
+import { Avatar } from './Avatar.jsx';
 import { IconCalendar, IconPerson, IconPin } from './Icons.jsx';
 
 const TABS = [
@@ -32,7 +32,7 @@ export default function Layout({ active, minimal, children }) {
             <div className="header-end">
               {user ? (
                 <a href="#/profile" className={`account-chip${active === 'profile' ? ' active' : ''}`}>
-                  <span className="avatar avatar-sm">{initials(user.username)}</span>
+                  <Avatar username={user.username} />
                   <span className="account-name">{user.username}</span>
                 </a>
               ) : (
