@@ -18,6 +18,20 @@ export function statusInfo(status) {
   return STATUS[statusKey(status)];
 }
 
+// po tiek laiko nuo pradzios backend'as zaidima pabaigia pats (GameLifecycleOptions.AutoCompleteAfter)
+export const AUTO_COMPLETE_HOURS = 3;
+
+// tikrasis statusas dabar. Backend'o worker'is statusus atnaujina kas minute,
+// todel ka tik prasidejes zaidimas dar gali buti issaugotas kaip "Atviras"
+export function effectiveStatus(game, now = Date.now()) {
+  const key = statusKey(game.status);
+  if (key === 'Completed') return 'Completed';
+  const start = parseDate(game.startTime).getTime();
+  if (now >= start + AUTO_COMPLETE_HOURS * 3600000) return 'Completed';
+  if (now >= start) return 'InProgress';
+  return key;
+}
+
 const GAME_TYPES = {
   Football: 'Futbolas',
   Basketball: 'Krepšinis',

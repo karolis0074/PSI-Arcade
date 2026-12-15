@@ -65,6 +65,11 @@ const BACKEND_MESSAGES = {
   'File is not a JPEG, PNG or WebP image': 'Šis failas nėra nuotrauka.',
   'Only players of this game can use its chat': 'Pokalbį mato tik žaidimo dalyviai.',
   'Message must be 1-500 characters long': 'Žinutė turi būti 1–500 simbolių.',
+  'Game is already confirmed': 'Žaidimas jau patvirtintas – naujų žaidėjų nebepriima.',
+  'The field is already taken at this time': 'Aikštelė tuo metu jau užimta kito žaidimo.',
+  'Game is not in progress': 'Žaidimas šiuo metu nevyksta.',
+  'Game has already started or is already confirmed': 'Žaidimas jau prasidėjo arba jau patvirtintas.',
+  'Only the host can end the game': 'Žaidimą baigti gali tik šeimininkas.',
 };
 
 // isvercia backend pranesimus su kintama dalimi (pvz. aikstes talpa)
@@ -228,6 +233,20 @@ export const games = {
   messages: (id, after = 0) => request(`/games/${id}/messages`, { query: { after: after || undefined }, auth: true }),
   // issiuncia zinute i zaidimo pokalbi
   sendMessage: (id, text) => request(`/games/${id}/messages`, { method: 'POST', body: { text }, auth: true }),
+  // seimininkas uzdaro zaidima naujiems zaidejams
+  confirm: (id) =>
+    request(`/games/${id}/confirm`, {
+      method: 'POST',
+      auth: true,
+      messages: { 403: 'Patvirtinti žaidimą gali tik šeimininkas.' },
+    }),
+  // seimininkas baigia vykstanti zaidima
+  end: (id) =>
+    request(`/games/${id}/end`, {
+      method: 'POST',
+      auth: true,
+      messages: { 403: 'Baigti žaidimą gali tik šeimininkas.' },
+    }),
 };
 
 // gyva statistika (/stats)
